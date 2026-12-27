@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server"
 import { cacheGet, cacheGetStale, cacheSet } from "@/lib/cache"
 import { createLogger } from "@/lib/logger"
 import { envWithFallback } from "@/lib/env-compat"
-import { isR2Configured, getR2Poster, putR2Poster, deleteR2Poster } from "@/lib/r2-storage"
+import { isR2Configured, getR2Poster, putR2Poster, deleteR2Poster, getR2PublicUrl, checkR2PublicPoster } from "@/lib/r2-storage"
 import { isImgBBConfigured, uploadToImgBB, getImgBBCachedUrl, getImgBBCachedUrlAsync, setImgBBCachedUrlAsync } from "@/lib/imgbb-storage"
 import { isCloudinaryConfigured, uploadToCloudinary, buildCloudinaryPublicId, getCloudinaryCachedUrl, getCloudinaryCachedUrlAsync, setCloudinaryCachedUrlAsync } from "@/lib/cloudinary-storage"
 import { hashKey } from "@/lib/poster-render-helpers"
@@ -265,6 +265,21 @@ export async function readCachedPosterAsync(
   // 3. Check Cloudflare R2 storage cache
   if (isR2Configured()) {
     const r2Key = makeR2ObjectKey(cacheKey, format)
+    // Con public domain configurato: HEAD leggero e redirect cacheabile
+    // (campo imgbbUrl riusato come redirect URL generico), senza scaricare
+    // il buffer nella funzione. 404 certo = miss, si va al render senza
+    // sprecare una GET S3. Errore di rete/dominio = fallback buffer sotto.
+    const r2PublicUrl = getR2PublicUrl(r2Key)
+    if (r2PublicUrl) {
+      const check = await checkR2PublicPoster(r2Key)
+      if (check === "exists") {
+        log.debug("R2 poster cache hit (public URL redirect)", { cacheKey, r2Key })
+        return { payload: null, imgbbUrl: r2PublicUrl, stale: false }
+      }
+      if (check === "missing") {
+        return { payload: null, imgbbUrl: null, stale: false }
+      }
+    }
     const r2Result = await getR2Poster(r2Key)
     if (r2Result) {
       const payload: PosterCachePayload = {

@@ -27,6 +27,39 @@ export function isR2Configured(): boolean {
   return getR2Config() !== null
 }
 
+/**
+ * URL pubblico dell'oggetto R2, se è configurato un public domain
+ * (R2_PUBLIC_DOMAIN: dominio custom o pub-*.r2.dev). Con questo la route
+ * può rispondere con un redirect cacheabile invece di scaricare il buffer
+ * nella funzione serverless e ri-servirlo (CPU + bandwidth a ogni hit).
+ */
+export function getR2PublicUrl(key: string): string | null {
+  const config = getR2Config()
+  if (!config?.publicDomain) return null
+  const base = config.publicDomain.replace(/\/$/, "")
+  return base.startsWith("http") ? `${base}/${key}` : `https://${base}/${key}`
+}
+
+/**
+ * HEAD sull'URL pubblico per sapere se l'oggetto esiste senza scaricarlo.
+ * "missing" = 404 certo (va renderizzato), "error" = dominio pubblico non
+ * raggiungibile/non pubblico (fallback alla GET S3 autenticata).
+ */
+export async function checkR2PublicPoster(key: string): Promise<"exists" | "missing" | "error"> {
+  const publicUrl = getR2PublicUrl(key)
+  if (!publicUrl) return "error"
+  try {
+    const res = await fetch(publicUrl, { method: "HEAD", signal: AbortSignal.timeout(5000) })
+    if (res.ok) return "exists"
+    if (res.status === 404) return "missing"
+    log.warn("Public R2 HEAD returned non-200, falling back to S3 API", { key, status: res.status })
+    return "error"
+  } catch (err) {
+    log.warn("Public R2 HEAD failed, falling back to S3 API", { key, err })
+    return "error"
+  }
+}
+
 function hmacSha256(key: Buffer | string, data: string): Buffer {
   return crypto.createHmac("sha256", key).update(data).digest()
 }
@@ -123,11 +156,9 @@ export async function getR2Poster(key: string): Promise<R2ObjectPayload | null> 
   if (!config) return null
 
   // If public domain is configured, we can do a fast unauthenticated fetch
-  if (config.publicDomain) {
+  const publicUrl = getR2PublicUrl(key)
+  if (publicUrl) {
     try {
-      const publicUrl = config.publicDomain.startsWith("http")
-        ? `${config.publicDomain.replace(/\/$/, "")}/${key}`
-        : `https://${config.publicDomain.replace(/\/$/, "")}/${key}`
 
       const res = await fetch(publicUrl, { signal: AbortSignal.timeout(5000) })
       if (res.ok) {

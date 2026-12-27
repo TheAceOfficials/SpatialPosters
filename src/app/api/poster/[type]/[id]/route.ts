@@ -202,7 +202,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // 3. Cache check (L1 Memory + L2 ImgBB Storage + L3 R2 Storage)
   const cachedPoster = await readCachedPosterAsync(cacheKey, outputFormat)
   if (cachedPoster.imgbbUrl && !isPreview && req.nextUrl.searchParams.get("redirect") !== "0") {
-    log.debug("Poster cache hit: 307 Redirect to ImgBB", { mediaType, tmdbId, imgbbUrl: cachedPoster.imgbbUrl, ms: Date.now() - startTime })
+    log.debug("Poster cache hit: 307 redirect to external storage", { mediaType, tmdbId, storageUrl: cachedPoster.imgbbUrl, ms: Date.now() - startTime })
     recordPosterRequest(true, outputFormat)
     return posterRedirectResponse(cachedPoster.imgbbUrl, immutablePoster, dynamicPoster, dynamicTtlSec)
   }
