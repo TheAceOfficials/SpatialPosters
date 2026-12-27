@@ -4,6 +4,7 @@ import {
   isImmutablePosterRequest,
   posterHeaders,
   posterNotModifiedHeaders,
+  posterRedirectResponse,
   readPosterError,
   resolveImageFormat,
   writePosterError,
@@ -72,6 +73,35 @@ describe("poster CDN headers", () => {
       isRotating: false,
       mappingVersionMatches: false,
     })).toBe(false)
+  })
+})
+
+describe("poster storage redirect (CDN-cacheable)", () => {
+  it("returns a 307 with CDN cache headers for mapped posters", () => {
+    const res = posterRedirectResponse("https://i.ibb.co/abc/poster.jpg", false, false)
+
+    expect(res.status).toBe(307)
+    expect(res.headers.get("Location")).toBe("https://i.ibb.co/abc/poster.jpg")
+    expect(res.headers.get("Cache-Control")).toContain("s-maxage=86400")
+    expect(res.headers.get("Cache-Control")).toContain("stale-while-revalidate")
+    expect(res.headers.get("CDN-Cache-Control")).toContain("s-maxage=86400")
+    expect(res.headers.get("Surrogate-Control")).toContain("stale-while-revalidate")
+  })
+
+  it("aligns the redirect TTL with dynamic posters", () => {
+    const res = posterRedirectResponse("https://res.cloudinary.com/x/poster.jpg", false, true)
+
+    expect(res.status).toBe(307)
+    expect(res.headers.get("Cache-Control")).toContain("s-maxage=")
+    expect(res.headers.get("Cache-Control")).not.toContain("s-maxage=86400")
+    expect(res.headers.get("CDN-Cache-Control")).toBe(res.headers.get("Cache-Control"))
+  })
+
+  it("uses immutable headers for versioned mapped posters", () => {
+    const res = posterRedirectResponse("https://i.ibb.co/abc/poster.jpg", true, false)
+
+    expect(res.headers.get("Cache-Control")).toContain("immutable")
+    expect(res.headers.get("Surrogate-Control")).toBe("max-age=31536000")
   })
 })
 

@@ -156,6 +156,31 @@ export function posterResponse(payload: PosterCachePayload, immutable: boolean, 
   return new Response(new Uint8Array(payload.buffer), { headers: posterHeaders(payload.etag, immutable, isPreview, dynamic, format) })
 }
 
+/**
+ * Redirect verso lo storage esterno (ImgBB/Cloudinary/R2 pubblico).
+ * DEVE essere cacheabile dalla CDN: un 307 senza Cache-Control non viene
+ * mai cachato dall'edge, quindi ogni richiesta poster ri-invoca la funzione
+ * serverless (rate-limit + lookup KV) anche a render già salvato — è il
+ * leak CPU principale su Vercel. Con s-maxage/SWR allineati al tipo di
+ * poster (dinamico vs mappato vs immutable) la CDN serve il redirect
+ * senza toccare la funzione fino a scadenza.
+ */
+export function posterRedirectResponse(url: string, immutable: boolean = false, dynamic: boolean = false): Response {
+  const cacheControl = immutable ? POSTER_IMMUTABLE_CACHE_CONTROL : dynamic ? POSTER_DYNAMIC_CACHE_CONTROL : POSTER_CACHE_CONTROL
+  const cdnCacheControl = immutable ? POSTER_IMMUTABLE_CACHE_CONTROL : dynamic ? POSTER_DYNAMIC_CDN_CACHE_CONTROL : POSTER_CDN_CACHE_CONTROL
+  const surrogate = immutable ? "max-age=31536000" : dynamic ? DYNAMIC_SURROGATE : "max-age=86400, stale-while-revalidate=604800"
+  return new Response(null, {
+    status: 307,
+    headers: {
+      ...CORS_HEADERS,
+      Location: url,
+      "Cache-Control": cacheControl,
+      "CDN-Cache-Control": cdnCacheControl,
+      "Surrogate-Control": surrogate,
+    },
+  })
+}
+
 export function makeR2ObjectKey(cacheKey: string, format: PosterImageFormat = "jpeg"): string {
   return `posters/${hashKey(cacheKey)}.${format}`
 }

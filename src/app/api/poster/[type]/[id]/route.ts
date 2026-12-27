@@ -31,6 +31,7 @@ import {
   normalizePosterCacheParams,
   posterHeaders,
   posterNotModifiedHeaders,
+  posterRedirectResponse,
   posterResponse,
   readCachedPoster,
   readCachedPosterAsync,
@@ -200,7 +201,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   if (cachedPoster.imgbbUrl && !isPreview && req.nextUrl.searchParams.get("redirect") !== "0") {
     log.debug("Poster cache hit: 307 Redirect to ImgBB", { mediaType, tmdbId, imgbbUrl: cachedPoster.imgbbUrl, ms: Date.now() - startTime })
     recordPosterRequest(true, outputFormat)
-    return Response.redirect(cachedPoster.imgbbUrl, 307)
+    return posterRedirectResponse(cachedPoster.imgbbUrl, immutablePoster, dynamicPoster)
   }
   if (cachedPoster.payload) {
     recordPosterRequest(true, outputFormat)
