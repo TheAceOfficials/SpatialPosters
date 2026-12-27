@@ -25,6 +25,7 @@ import {
   RENDER_SLOT_WAIT_MS,
   acquirePosterRenderSlot,
   beginPosterRender,
+  dynamicPosterTtlSec,
   getPendingPoster,
   isImmutablePosterRequest,
   isPosterRefreshRequest,
@@ -191,32 +192,34 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   })
   const refreshRequest = isPosterRefreshRequest(req.nextUrl.searchParams)
   const isPreview = req.nextUrl.searchParams.has("preview")
-  // Poster non-mappato (composto al volo con dati dinamici): TTL ridotto (6h)
-  // invece delle 24h del path mappato, così rank/IMDb Top 250 non restano
-  // stantii per un giorno intero. Il flag non cambia per tutta la richiesta.
+  // Poster non-mappato (composto al volo con dati dinamici): TTL dinamico
+  // (default 7 giorni, jitter ±10% per cache key) condiviso da header HTTP,
+  // cache in memoria e storage esterno. Il flag non cambia per tutta la
+  // richiesta.
   const dynamicPoster = !mapping
+  const dynamicTtlSec = dynamicPoster ? dynamicPosterTtlSec(cacheKey) : undefined
 
   // 3. Cache check (L1 Memory + L2 ImgBB Storage + L3 R2 Storage)
   const cachedPoster = await readCachedPosterAsync(cacheKey, outputFormat)
   if (cachedPoster.imgbbUrl && !isPreview && req.nextUrl.searchParams.get("redirect") !== "0") {
     log.debug("Poster cache hit: 307 Redirect to ImgBB", { mediaType, tmdbId, imgbbUrl: cachedPoster.imgbbUrl, ms: Date.now() - startTime })
     recordPosterRequest(true, outputFormat)
-    return posterRedirectResponse(cachedPoster.imgbbUrl, immutablePoster, dynamicPoster)
+    return posterRedirectResponse(cachedPoster.imgbbUrl, immutablePoster, dynamicPoster, dynamicTtlSec)
   }
   if (cachedPoster.payload) {
     recordPosterRequest(true, outputFormat)
     if (!isPreview && req.headers.get("If-None-Match") === cachedPoster.payload.etag) {
       log.debug("Poster cache: 304", { mediaType, tmdbId, ms: Date.now() - startTime })
-      return new Response(null, { status: 304, headers: posterNotModifiedHeaders(cachedPoster.payload.etag, immutablePoster, dynamicPoster) })
+      return new Response(null, { status: 304, headers: posterNotModifiedHeaders(cachedPoster.payload.etag, immutablePoster, dynamicPoster, dynamicTtlSec) })
     }
     if (!cachedPoster.stale) {
       log.debug("Poster cache: fresh hit", { mediaType, tmdbId, ms: Date.now() - startTime })
-      return posterResponse(cachedPoster.payload, immutablePoster, isPreview, dynamicPoster, outputFormat)
+      return posterResponse(cachedPoster.payload, immutablePoster, isPreview, dynamicPoster, outputFormat, dynamicTtlSec)
     }
     if (!refreshRequest) {
       schedulePosterRefresh(req, isPreview)
       log.debug("Poster cache: stale hit (refresh scheduled)", { mediaType, tmdbId, ms: Date.now() - startTime })
-      return posterResponse(cachedPoster.payload, immutablePoster, isPreview, dynamicPoster, outputFormat)
+      return posterResponse(cachedPoster.payload, immutablePoster, isPreview, dynamicPoster, outputFormat, dynamicTtlSec)
     }
   }
 
@@ -237,7 +240,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       recordPosterRequest(true, outputFormat)
       // Finding 5: il waiter della preview deve ricevere gli header no-store
       // anche quando si coalesce con un render in flight (era hardcoded false).
-      return posterResponse(payload, immutablePoster, isPreview, dynamicPoster, outputFormat)
+      return posterResponse(payload, immutablePoster, isPreview, dynamicPoster, outputFormat, dynamicTtlSec)
     }
     // Coalesce scaduto: o il render è fallito (negative cache) o è ancora in
     // corso — mai duplicare il render, rispondere 503 con backoff esplicito.
@@ -402,7 +405,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     if (req.headers.get("If-None-Match") === etag) {
       clearTimeout(renderDeadline)
       completePosterRender(null)
-      return new Response(null, { status: 304, headers: posterNotModifiedHeaders(etag, immutablePoster, dynamicPoster) })
+      return new Response(null, { status: 304, headers: posterNotModifiedHeaders(etag, immutablePoster, dynamicPoster, dynamicTtlSec) })
     }
   } else {
     const preferredLanguage = req.nextUrl.searchParams.get("lang") || "it"
@@ -982,11 +985,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     // 11. Cache + response
     const payload = { buffer: composited, etag }
     const mappingTag = `poster:${mediaType}:${tmdbId}`
-    writeCachedPoster(cacheKey, payload, mappingTag, outputFormat, isPreview, topLight)
+    writeCachedPoster(cacheKey, payload, mappingTag, outputFormat, isPreview, topLight, dynamicPoster)
     completePosterRender(payload)
     recordPosterRequest(false, outputFormat)
     log.info("Poster rendered", { mediaType, tmdbId, ms: Date.now() - startTime, bytes: composited.byteLength, cached: !!mappingTag, format: outputFormat })
-    return new Response(new Uint8Array(composited), { headers: posterHeaders(etag, immutablePoster, isPreview, dynamicPoster, outputFormat) })
+    return new Response(new Uint8Array(composited), { headers: posterHeaders(etag, immutablePoster, isPreview, dynamicPoster, outputFormat, dynamicTtlSec) })
   } catch (e) {
     completePosterRender(null)
     recordPosterError()

@@ -20,26 +20,58 @@ export interface PosterCachePayload {
   readonly etag: string
 }
 
-// TTL dei poster dinamici (non-mappati, composti al volo): default 6h.
+// TTL dei poster dinamici (non-mappati, composti al volo): default 7 giorni.
+// Prima era 6h: ogni poster di catalogo veniva ri-renderizzato ~4 volte al
+// giorno per combinazione di config/lingua/formato, ed è il costo CPU
+// dominante su Vercel. Rank/rating non cambiano così in fretta da giustificare
+// 6h; una settimana di staleness è il compromesso scelto.
 // Sovrascrivibile via env a module level (un cambio richiede restart).
 // Gli header Cache-Control/Surrogate derivano dallo STESSO valore del TTL di
 // storage: l'header HTTP non può mentire rispetto a quanto resta in cache
 // (coerente con fix M3).
+const DYNAMIC_POSTER_TTL_DEFAULT_SEC = 7 * 24 * 60 * 60
 const DYNAMIC_POSTER_TTL_SEC = (() => {
   const raw = envWithFallback("DYNAMIC_POSTER_TTL_MS")
-  const n = raw ? parseInt(raw, 10) : 6 * 60 * 60 * 1000
-  // Clamp 5min–24h: sotto i 5 minuti la CDN martellerebbe il render pipeline,
-  // sopra le 24h i dati dinamici (rank, IMDb Top 250) diventano troppo stantii.
-  return Number.isFinite(n) && n >= 5 * 60 * 1000 && n <= 24 * 60 * 60 * 1000
+  const n = raw ? parseInt(raw, 10) : DYNAMIC_POSTER_TTL_DEFAULT_SEC * 1000
+  // Clamp 5min–30 giorni: sotto i 5 minuti la CDN martellerebbe il render
+  // pipeline, sopra i 30 giorni i dati dinamici (rank, IMDb Top 250)
+  // diventano troppo stantii.
+  return Number.isFinite(n) && n >= 5 * 60 * 1000 && n <= 30 * 24 * 60 * 60 * 1000
     ? Math.round(n / 1000)
-    : 6 * 60 * 60
+    : DYNAMIC_POSTER_TTL_DEFAULT_SEC
 })()
-const DYNAMIC_POSTER_TTL_MS = DYNAMIC_POSTER_TTL_SEC * 1000
 
-const POSTER_DYNAMIC_CACHE_CONTROL = `public, max-age=${DYNAMIC_POSTER_TTL_SEC}, s-maxage=${DYNAMIC_POSTER_TTL_SEC}, stale-while-revalidate=86400`
+// Jitter deterministico anti-thundering-herd: il TTL dinamico varia ±10% in
+// base all'hash FNV-1a della cache key. Deterministico (mai Math.random):
+// stessa key → stesso TTL su tutte le istanze e tra header HTTP e storage,
+// così le scadenze di un catalogo intero non collassano nello stesso istante.
+const DYNAMIC_TTL_JITTER_PCT = 10
+
+export function dynamicPosterTtlSec(cacheKey: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < cacheKey.length; i++) {
+    h ^= cacheKey.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  const pct = ((h >>> 0) % (2 * DYNAMIC_TTL_JITTER_PCT + 1)) - DYNAMIC_TTL_JITTER_PCT
+  return Math.round((DYNAMIC_POSTER_TTL_SEC * (100 + pct)) / 100)
+}
+
+export function dynamicPosterTtlMs(cacheKey: string): number {
+  return dynamicPosterTtlSec(cacheKey) * 1000
+}
+
+function dynamicCacheControl(ttlSec: number): string {
+  return `public, max-age=${ttlSec}, s-maxage=${ttlSec}, stale-while-revalidate=86400`
+}
+
+function dynamicSurrogate(ttlSec: number): string {
+  return `max-age=${ttlSec}, stale-while-revalidate=86400`
+}
+
+const POSTER_DYNAMIC_CACHE_CONTROL = dynamicCacheControl(DYNAMIC_POSTER_TTL_SEC)
 const POSTER_CDN_CACHE_CONTROL = POSTER_CACHE_CONTROL
-const POSTER_DYNAMIC_CDN_CACHE_CONTROL = POSTER_DYNAMIC_CACHE_CONTROL
-const DYNAMIC_SURROGATE = `max-age=${DYNAMIC_POSTER_TTL_SEC}, stale-while-revalidate=86400`
+const DYNAMIC_SURROGATE = dynamicSurrogate(DYNAMIC_POSTER_TTL_SEC)
 
 
 export type PosterHeaders = Readonly<Record<string, string>>
@@ -117,7 +149,7 @@ const CORS_HEADERS = {
   "Vary": "Accept",
 }
 
-export function posterHeaders(etag: string, immutable: boolean, isPreview: boolean = false, dynamic: boolean = false, format: PosterImageFormat = "jpeg"): PosterHeaders {
+export function posterHeaders(etag: string, immutable: boolean, isPreview: boolean = false, dynamic: boolean = false, format: PosterImageFormat = "jpeg", dynamicTtlSec?: number): PosterHeaders {
   const contentType = FORMAT_MIME_TYPES[format] || "image/jpeg"
   if (isPreview) {
     return {
@@ -129,9 +161,10 @@ export function posterHeaders(etag: string, immutable: boolean, isPreview: boole
       "ETag": etag,
     }
   }
-  const cacheControl = immutable ? POSTER_IMMUTABLE_CACHE_CONTROL : dynamic ? POSTER_DYNAMIC_CACHE_CONTROL : POSTER_CACHE_CONTROL
-  const cdnCacheControl = immutable ? POSTER_IMMUTABLE_CACHE_CONTROL : dynamic ? POSTER_DYNAMIC_CDN_CACHE_CONTROL : POSTER_CDN_CACHE_CONTROL
-  const surrogate = immutable ? "max-age=31536000" : dynamic ? DYNAMIC_SURROGATE : "max-age=86400, stale-while-revalidate=604800"
+  const dynControl = dynamicTtlSec !== undefined ? dynamicCacheControl(dynamicTtlSec) : POSTER_DYNAMIC_CACHE_CONTROL
+  const cacheControl = immutable ? POSTER_IMMUTABLE_CACHE_CONTROL : dynamic ? dynControl : POSTER_CACHE_CONTROL
+  const cdnCacheControl = immutable ? POSTER_IMMUTABLE_CACHE_CONTROL : dynamic ? dynControl : POSTER_CDN_CACHE_CONTROL
+  const surrogate = immutable ? "max-age=31536000" : dynamic ? (dynamicTtlSec !== undefined ? dynamicSurrogate(dynamicTtlSec) : DYNAMIC_SURROGATE) : "max-age=86400, stale-while-revalidate=604800"
   return {
     ...CORS_HEADERS,
     "Content-Type": contentType,
@@ -142,10 +175,11 @@ export function posterHeaders(etag: string, immutable: boolean, isPreview: boole
   }
 }
 
-export function posterNotModifiedHeaders(etag: string, immutable: boolean, dynamic: boolean = false): PosterHeaders {
-  const cacheControl = immutable ? POSTER_IMMUTABLE_CACHE_CONTROL : dynamic ? POSTER_DYNAMIC_CACHE_CONTROL : POSTER_CACHE_CONTROL
-  const cdnCacheControl = immutable ? POSTER_IMMUTABLE_CACHE_CONTROL : dynamic ? POSTER_DYNAMIC_CDN_CACHE_CONTROL : POSTER_CDN_CACHE_CONTROL
-  const surrogate = immutable ? "max-age=31536000" : dynamic ? DYNAMIC_SURROGATE : "max-age=86400, stale-while-revalidate=604800"
+export function posterNotModifiedHeaders(etag: string, immutable: boolean, dynamic: boolean = false, dynamicTtlSec?: number): PosterHeaders {
+  const dynControl = dynamicTtlSec !== undefined ? dynamicCacheControl(dynamicTtlSec) : POSTER_DYNAMIC_CACHE_CONTROL
+  const cacheControl = immutable ? POSTER_IMMUTABLE_CACHE_CONTROL : dynamic ? dynControl : POSTER_CACHE_CONTROL
+  const cdnCacheControl = immutable ? POSTER_IMMUTABLE_CACHE_CONTROL : dynamic ? dynControl : POSTER_CDN_CACHE_CONTROL
+  const surrogate = immutable ? "max-age=31536000" : dynamic ? (dynamicTtlSec !== undefined ? dynamicSurrogate(dynamicTtlSec) : DYNAMIC_SURROGATE) : "max-age=86400, stale-while-revalidate=604800"
   return {
     ...CORS_HEADERS,
     "Cache-Control": cacheControl,
@@ -155,8 +189,8 @@ export function posterNotModifiedHeaders(etag: string, immutable: boolean, dynam
   }
 }
 
-export function posterResponse(payload: PosterCachePayload, immutable: boolean, isPreview: boolean = false, dynamic: boolean = false, format: PosterImageFormat = "jpeg"): Response {
-  return new Response(new Uint8Array(payload.buffer), { headers: posterHeaders(payload.etag, immutable, isPreview, dynamic, format) })
+export function posterResponse(payload: PosterCachePayload, immutable: boolean, isPreview: boolean = false, dynamic: boolean = false, format: PosterImageFormat = "jpeg", dynamicTtlSec?: number): Response {
+  return new Response(new Uint8Array(payload.buffer), { headers: posterHeaders(payload.etag, immutable, isPreview, dynamic, format, dynamicTtlSec) })
 }
 
 /**
@@ -168,10 +202,11 @@ export function posterResponse(payload: PosterCachePayload, immutable: boolean, 
  * poster (dinamico vs mappato vs immutable) la CDN serve il redirect
  * senza toccare la funzione fino a scadenza.
  */
-export function posterRedirectResponse(url: string, immutable: boolean = false, dynamic: boolean = false): Response {
-  const cacheControl = immutable ? POSTER_IMMUTABLE_CACHE_CONTROL : dynamic ? POSTER_DYNAMIC_CACHE_CONTROL : POSTER_CACHE_CONTROL
-  const cdnCacheControl = immutable ? POSTER_IMMUTABLE_CACHE_CONTROL : dynamic ? POSTER_DYNAMIC_CDN_CACHE_CONTROL : POSTER_CDN_CACHE_CONTROL
-  const surrogate = immutable ? "max-age=31536000" : dynamic ? DYNAMIC_SURROGATE : "max-age=86400, stale-while-revalidate=604800"
+export function posterRedirectResponse(url: string, immutable: boolean = false, dynamic: boolean = false, dynamicTtlSec?: number): Response {
+  const dynControl = dynamicTtlSec !== undefined ? dynamicCacheControl(dynamicTtlSec) : POSTER_DYNAMIC_CACHE_CONTROL
+  const cacheControl = immutable ? POSTER_IMMUTABLE_CACHE_CONTROL : dynamic ? dynControl : POSTER_CACHE_CONTROL
+  const cdnCacheControl = immutable ? POSTER_IMMUTABLE_CACHE_CONTROL : dynamic ? dynControl : POSTER_CDN_CACHE_CONTROL
+  const surrogate = immutable ? "max-age=31536000" : dynamic ? (dynamicTtlSec !== undefined ? dynamicSurrogate(dynamicTtlSec) : DYNAMIC_SURROGATE) : "max-age=86400, stale-while-revalidate=604800"
   return new Response(null, {
     status: 307,
     headers: {
@@ -247,12 +282,13 @@ export async function readCachedPosterAsync(
 }
 
 // Poster non-mappati (composti al volo con dati dinamici): TTL esplicito
-// (fix M3). Prima writeCachedPoster non passava alcun TTL → il tag "poster"
-// finiva nel refresh schedulato giornaliero alle 3 UTC (cache.ts) e l'header
-// HTTP dynamic (6h) mentiva: in memoria il payload restava fino al refresh
-// delle 3, con rank/IMDb Top 250 potenzialmente stantii per un giorno intero.
-// DYNAMIC_POSTER_TTL_MS è definito in testa al modulo (env-parametrizzato) e
-// genera anche gli header dynamic, così header e storage restano sincronizzati.
+// (fix M3). Il TTL dinamico (default 7 giorni, jitter ±10% per cache key) è
+// definito in testa al modulo e genera anche gli header dynamic, così header
+// HTTP, cache in memoria e registry URL dello storage esterno restano
+// sincronizzati sulla stessa scadenza.
+// Nota: il flag `dynamic` è esplicito perché la route passa sempre un
+// mappingTag (per invalidazione/topLight) anche per i poster non-mappati —
+// derivare il TTL dal mappingTag lo rendeva di fatto sempre undefined.
 
 export function writeCachedPoster(
   cacheKey: string,
@@ -260,12 +296,13 @@ export function writeCachedPoster(
   mappingTag?: string,
   format: PosterImageFormat = "jpeg",
   skipExternal: boolean = false,
-  topLight?: boolean
+  topLight?: boolean,
+  dynamic: boolean = false
 ): void {
   const tags = mappingTag ? ["poster", mappingTag] : ["poster"]
   // TTL esplicito solo per i non-mappati: per i mappati resta il refresh
   // schedulato giornaliero (immutable per un anno alla CDN, invalido per tag).
-  const ttl = mappingTag ? undefined : DYNAMIC_POSTER_TTL_MS
+  const ttl = dynamic ? dynamicPosterTtlMs(cacheKey) : undefined
   cacheSet(cacheKey, payload.buffer, tags, ttl)
   cacheSet(`${cacheKey}:headers`, { etag: payload.etag }, tags, ttl)
 

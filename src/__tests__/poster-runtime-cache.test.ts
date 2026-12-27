@@ -5,6 +5,8 @@ import {
   posterHeaders,
   posterNotModifiedHeaders,
   posterRedirectResponse,
+  dynamicPosterTtlSec,
+  dynamicPosterTtlMs,
   readPosterError,
   resolveImageFormat,
   writePosterError,
@@ -28,13 +30,22 @@ describe("poster CDN headers", () => {
     expect(headers["Surrogate-Control"]).toContain("stale-while-revalidate")
   })
 
-  it("uses a 6h TTL for dynamic (unmapped) posters instead of 24h", () => {
+  it("uses a 7 day TTL for dynamic (unmapped) posters", () => {
     const headers = posterHeaders("\"etag\"", false, false, true)
 
-    expect(headers["Cache-Control"]).toContain("max-age=21600")
-    expect(headers["CDN-Cache-Control"]).toContain("max-age=21600")
-    expect(headers["Surrogate-Control"]).toBe("max-age=21600, stale-while-revalidate=86400")
-    expect(headers["Cache-Control"]).not.toContain("max-age=86400")
+    expect(headers["Cache-Control"]).toContain("max-age=604800")
+    expect(headers["CDN-Cache-Control"]).toContain("max-age=604800")
+    expect(headers["Surrogate-Control"]).toBe("max-age=604800, stale-while-revalidate=86400")
+  })
+
+  it("threads the jittered per-key dynamic TTL into headers and redirect", () => {
+    const ttlSec = dynamicPosterTtlSec("poster:v1:movie:550")
+    const headers = posterHeaders("\"etag\"", false, false, true, "jpeg", ttlSec)
+    expect(headers["Cache-Control"]).toContain(`max-age=${ttlSec}`)
+    expect(headers["Surrogate-Control"]).toBe(`max-age=${ttlSec}, stale-while-revalidate=86400`)
+
+    const res = posterRedirectResponse("https://i.ibb.co/abc/poster.jpg", false, true, ttlSec)
+    expect(res.headers.get("Cache-Control")).toContain(`s-maxage=${ttlSec}`)
   })
 
   it("keeps immutable max-age for mapped posters even with the dynamic flag", () => {
@@ -130,28 +141,48 @@ describe("dynamic poster TTL via POSTERIUM_DYNAMIC_POSTER_TTL_MS", () => {
     expect(headers["Surrogate-Control"]).toBe("max-age=600, stale-while-revalidate=86400")
   })
 
-  it("clamps values below the 5 min floor back to the 6h default", async () => {
+  it("clamps values below the 5 min floor back to the 7 day default", async () => {
     process.env.POSTERIUM_DYNAMIC_POSTER_TTL_MS = "1000"
     const { posterHeaders } = await importCache()
     const headers = posterHeaders("\"etag\"", false, false, true)
 
-    expect(headers["Cache-Control"]).toContain("max-age=21600")
+    expect(headers["Cache-Control"]).toContain("max-age=604800")
   })
 
-  it("clamps values above the 24h ceiling back to the 6h default", async () => {
-    process.env.POSTERIUM_DYNAMIC_POSTER_TTL_MS = "999999999"
+  it("clamps values above the 30 day ceiling back to the 7 day default", async () => {
+    process.env.POSTERIUM_DYNAMIC_POSTER_TTL_MS = "9999999999"
     const { posterHeaders } = await importCache()
     const headers = posterHeaders("\"etag\"", false, false, true)
 
-    expect(headers["Cache-Control"]).toContain("max-age=21600")
+    expect(headers["Cache-Control"]).toContain("max-age=604800")
   })
 
-  it("falls back to the 6h default on non-numeric values", async () => {
+  it("falls back to the 7 day default on non-numeric values", async () => {
     process.env.POSTERIUM_DYNAMIC_POSTER_TTL_MS = "abc"
     const { posterHeaders } = await importCache()
     const headers = posterHeaders("\"etag\"", false, false, true)
 
-    expect(headers["Cache-Control"]).toContain("max-age=21600")
+    expect(headers["Cache-Control"]).toContain("max-age=604800")
+  })
+})
+
+describe("dynamic poster TTL jitter", () => {
+  it("is deterministic per cache key and within ±10% of 7 days", () => {
+    const base = 7 * 24 * 60 * 60
+    for (const key of ["poster:a", "poster:b", "poster:v1:movie:550", "poster:v1:tv:1399"]) {
+      const ttl = dynamicPosterTtlSec(key)
+      expect(ttl).toBe(dynamicPosterTtlSec(key))
+      expect(ttl).toBeGreaterThanOrEqual(Math.floor(base * 0.9))
+      expect(ttl).toBeLessThanOrEqual(Math.ceil(base * 1.1))
+      expect(dynamicPosterTtlMs(key)).toBe(ttl * 1000)
+    }
+  })
+
+  it("spreads different keys across different TTLs", () => {
+    const ttls = new Set(
+      Array.from({ length: 50 }, (_, i) => dynamicPosterTtlSec(`poster:v1:movie:${i}`)),
+    )
+    expect(ttls.size).toBeGreaterThan(5)
   })
 })
 
