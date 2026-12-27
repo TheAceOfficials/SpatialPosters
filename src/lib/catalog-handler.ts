@@ -140,10 +140,36 @@ const PLATFORM_SLUGS: Record<string, string> = {
 
 type StremioCatalogType = "movie" | "series"
 
-function catalogResponse(body: { metas: StremioMeta[] }): Response {
+/**
+ * Un catalogo è cacheabile dalla CDN solo se la richiesta non porta
+ * parametri utente: config token, profilo (?u=), chiavi API. In quei casi
+ * gli URL poster nel body incorporano config/utente/mdblist_key e la
+ * risposta deve restare privata (no-cache), altrimenti la CDN potrebbe
+ * servire a un utente il catalogo (e le chiavi) di un altro.
+ */
+export function isCatalogCacheable(
+  req: NextRequest,
+  userParam: string | null,
+  configParam: string | null,
+): boolean {
+  if (userParam || configParam) return false
+  if (req.headers.get("x-api-key")) return false
+  const sp = req.nextUrl.searchParams
+  for (const param of ["config", "c", "u", "user", "api_key", "mdblist_key"]) {
+    if (sp.get(param)) return false
+  }
+  return true
+}
+
+export function catalogResponse(body: { metas: StremioMeta[] }, cacheable: boolean = false): Response {
+  // Mai cachare risposte vuote: un errore transitorio upstream non deve
+  // restare congelato alla CDN per 5 minuti.
+  const useCdnCache = cacheable && body.metas.length > 0
   return Response.json(body, {
     headers: {
-      "Cache-Control": "no-cache, max-age=0, must-revalidate",
+      "Cache-Control": useCdnCache
+        ? "public, max-age=300, s-maxage=300, stale-while-revalidate=600"
+        : "no-cache, max-age=0, must-revalidate",
       "Access-Control-Allow-Origin": "*",
     },
   })
@@ -280,6 +306,7 @@ export async function pictoriumCatalog(
   const stType = normalizeCatalogType(mediaType)
   const extra = parseCatalogExtra(extraSegments, req.nextUrl.searchParams)
   const mdblistKeyParam = req.nextUrl.searchParams.get("mdblist_key") || undefined
+  const catalogCacheable = isCatalogCacheable(req, userParam, configParam)
   // Chiave TMDB della richiesta: parte del cache key così un catalogo vuoto
   // servito a una richiesta senza chiave non avvelena quelle keyed (D3).
   const apiKey = resolveRequestApiKey(req)
@@ -325,16 +352,16 @@ export async function pictoriumCatalog(
   if (extra.search) {
     const isPeopleCatalog = catalogId.startsWith("pictorium-search-people-")
     if (isPeopleCatalog) {
-      if (!apiKey) return catalogResponse({ metas: [] })
+      if (!apiKey) return catalogResponse({ metas: [] }, catalogCacheable)
       const page = Math.floor((extra.skip || 0) / 20) + 1
       const searchCacheKey = `stremio:search:people:${stType}:${hashFragment(extra.search)}:p${page}:pv${POSTER_URL_VERSION}${userParam ? `:u${hashFragment(userParam)}` : ""}:ak${hashFragment(apiKey)}${configParam ? `:cfg${hashFragment(configParam)}` : ""}${mdblistKey ? `:mk${hashFragment(mdblistKey)}` : ""}${regionFragment}${freshness}`
       const cachedSearch = cacheGet<{ metas: StremioMeta[] }>(searchCacheKey)
-      if (cachedSearch) return catalogResponse(cachedSearch)
+      if (cachedSearch) return catalogResponse(cachedSearch, catalogCacheable)
 
       if (!isPersonQuery(extra.search)) {
         const body = { metas: [] as StremioMeta[] }
         cacheSet(searchCacheKey, body, ["stremio", "search"], 60_000)
-        return catalogResponse(body)
+        return catalogResponse(body, catalogCacheable)
       }
 
       try {
@@ -344,7 +371,7 @@ export async function pictoriumCatalog(
         if (!topPerson) {
           const body = { metas: [] as StremioMeta[] }
           cacheSet(searchCacheKey, body, ["stremio", "search"], 60_000)
-          return catalogResponse(body)
+          return catalogResponse(body, catalogCacheable)
         }
 
         const credits = stType === "movie"
@@ -393,18 +420,18 @@ export async function pictoriumCatalog(
         const metas = results.filter((m): m is StremioMeta => m !== null)
         const body = { metas }
         cacheSet(searchCacheKey, body, ["stremio", "search"], 10 * 60 * 1000)
-        return catalogResponse(body)
+        return catalogResponse(body, catalogCacheable)
       } catch (e) {
         log.error("People search failed", { error: e instanceof Error ? e.message : String(e) })
-        return catalogResponse({ metas: [] })
+        return catalogResponse({ metas: [] }, catalogCacheable)
       }
     }
 
-    if (!apiKey) return catalogResponse({ metas: [] })
+    if (!apiKey) return catalogResponse({ metas: [] }, catalogCacheable)
     const page = Math.floor((extra.skip || 0) / 20) + 1
     const searchCacheKey = `stremio:search:${stType}:${hashFragment(extra.search)}:p${page}:pv${POSTER_URL_VERSION}${userParam ? `:u${hashFragment(userParam)}` : ""}:ak${hashFragment(apiKey)}${configParam ? `:cfg${hashFragment(configParam)}` : ""}${mdblistKey ? `:mk${hashFragment(mdblistKey)}` : ""}${regionFragment}${freshness}`
     const cachedSearch = cacheGet<{ metas: StremioMeta[] }>(searchCacheKey)
-    if (cachedSearch) return catalogResponse(cachedSearch)
+    if (cachedSearch) return catalogResponse(cachedSearch, catalogCacheable)
 
     try {
       const searchRes = stType === "movie"
@@ -434,23 +461,23 @@ export async function pictoriumCatalog(
       const metas = results.filter((m): m is StremioMeta => m !== null)
       const body = { metas }
       cacheSet(searchCacheKey, body, ["stremio", "search"], 10 * 60 * 1000)
-      return catalogResponse(body)
+      return catalogResponse(body, catalogCacheable)
     } catch (e) {
       log.error("Search failed", { error: e instanceof Error ? e.message : String(e) })
-      return catalogResponse({ metas: [] })
+      return catalogResponse({ metas: [] }, catalogCacheable)
     }
   }
 
   // Se è un catalogo di ricerca dedicato ma non è stata passata alcuna query
   if (catalogId.startsWith("pictorium-search-")) {
-    return catalogResponse({ metas: [] })
+    return catalogResponse({ metas: [] }, catalogCacheable)
   }
 
   const skipFragment = typeof extra.skip === "number" && extra.skip > 0 ? `:s${extra.skip}` : ""
   const genreFragment = extra.genre && extra.genre !== "Tutti" ? `:g${hashFragment(extra.genre)}` : ""
   const cacheKey = `stremio:catalog:v2:${stType}:${catalogId}:pv${POSTER_URL_VERSION}${userParam ? `:u${hashFragment(userParam)}` : ""}:ak${apiKey ? hashFragment(apiKey) : "none"}${configParam ? `:cfg${hashFragment(configParam)}` : ""}${mdblistKey ? `:mk${hashFragment(mdblistKey)}` : ""}${genreFragment}${skipFragment}${regionFragment}${freshness}`
   const cached = cacheGet<{ metas: StremioMeta[] }>(cacheKey)
-  if (cached) return catalogResponse(cached)
+  if (cached) return catalogResponse(cached, catalogCacheable)
 
   let isCustomGenreFiltered = false
 
@@ -544,7 +571,7 @@ export async function pictoriumCatalog(
       }
     } else if (catalogId.startsWith("pictorium-jw")) {
       // Fix L12: la chiave si controlla PRIMA del fetch JustWatch
-      if (!apiKey) return catalogResponse({ metas: [] })
+      if (!apiKey) return catalogResponse({ metas: [] }, catalogCacheable)
       // streamingCharts non supporta `offset`: l'overfetch da zero + slice è
       // l'unico modo per paginare (l'arricchimento TMDB resta comunque sui 20
       // della finestra). popularTitles invece pagina nativo: first = finestra.
@@ -826,9 +853,9 @@ export async function pictoriumCatalog(
 
     const body = { metas }
     cacheSet(cacheKey, body, ["stremio", "catalog"], metas.length > 0 ? undefined : 60_000)
-    return catalogResponse(body)
+    return catalogResponse(body, catalogCacheable)
   } catch (e) {
     log.error("Catalog error", { error: e instanceof Error ? e.message : String(e) })
-    return catalogResponse({ metas: [] })
+    return catalogResponse({ metas: [] }, catalogCacheable)
   }
 }
