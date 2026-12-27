@@ -191,7 +191,15 @@ describe("poster image format negotiation (WebP / AVIF)", () => {
     expect(resolveImageFormat(null)).toBe("jpeg")
     expect(resolveImageFormat("image/jpeg,image/png")).toBe("jpeg")
     expect(resolveImageFormat("image/webp,image/apng,*/*")).toBe("webp")
-    expect(resolveImageFormat("image/avif,image/webp,image/apng,*/*")).toBe("avif")
+    // AVIF via Accept mai: encode 3-5× più caro e frammenta la cache.
+    // I client AVIF accettano anche WebP, quindi ricadono su webp.
+    expect(resolveImageFormat("image/avif,image/webp,image/apng,*/*")).toBe("webp")
+    expect(resolveImageFormat("image/avif")).toBe("jpeg")
+  })
+
+  it("still honors explicit fmt=avif", () => {
+    expect(resolveImageFormat("image/webp", "avif")).toBe("avif")
+    expect(resolveImageFormat(null, "avif")).toBe("avif")
   })
 
   it("prioritizes query param fmt over Accept header", () => {

@@ -102,7 +102,10 @@ export function resolveImageFormat(acceptHeader?: string | null, queryFmt?: stri
   }
   if (!acceptHeader) return "jpeg"
   const accept = acceptHeader.toLowerCase()
-  if (accept.includes("image/avif")) return "avif"
+  // Mai AVIF via Accept: l'encode AVIF costa 3-5× il webp e ogni formato in
+  // più frammenta cache/render (stesso poster reso 3 volte). I client che
+  // accettano AVIF accettano anche WebP; AVIF resta solo su richiesta
+  // esplicita ?fmt=avif qui sopra.
   if (accept.includes("image/webp")) return "webp"
   return "jpeg"
 }
