@@ -217,7 +217,7 @@ export function computeTopBadge(input: BadgeInput, t: BadgeT, locale?: string): 
   const isNewSeries = isFreshSeries && !isAnime
 
   // --- Release timing -------------------------------------------------------
-  const upcomingRelease = getUpcomingReleaseLabel({
+  const upcomingReleaseRaw = getUpcomingReleaseLabel({
     mediaType: input.mediaType,
     releaseDate: input.releaseDate,
     firstAirDate: input.firstAirDate,
@@ -228,9 +228,12 @@ export function computeTopBadge(input: BadgeInput, t: BadgeT, locale?: string): 
   const unreleasedStatus = ["planned", "in production", "post production", "rumored", "pilot"]
     .some((s) => statusLower.includes(s))
   const futurePrimary = Number.isFinite(primaryTime) && primaryTime > now
-  // Coming Soon: announced but no near dated release (the dated
-  // "Upcoming {date}" badge wins inside ~6 months).
-  const comingSoon = !upcomingRelease && (unreleasedStatus || (futurePrimary && primaryTime - now > 180 * DAY_MS))
+  const farFuture = futurePrimary && primaryTime - now > 180 * DAY_MS
+  // Coming Soon: announced but no near dated release. Inside ~6 months the
+  // dated "Upcoming {date}" badge wins; beyond that (or with an unreleased
+  // status and no date at all) the short "Coming Soon" label shows instead.
+  const upcomingRelease = farFuture ? null : upcomingReleaseRaw
+  const comingSoon = farFuture || (!upcomingRelease && unreleasedStatus)
 
   const theatricalTime = parseTime(input.releaseDates?.theatrical)
   const digitalTime = parseTime(input.releaseDates?.digital)

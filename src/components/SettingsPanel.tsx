@@ -11,6 +11,7 @@ import { SliderRow } from "@/components/SliderRow"
 import { Toggle } from "@/components/Toggle"
 import { BadgeStyleSelector, MenuItem } from "@/components/ui"
 import { UI_RATING_SOURCES } from "@/lib/ratings"
+import { BADGE_CATEGORIES } from "@/lib/badge-categories"
 import { REGIONS } from "@/lib/regions"
 import { RatingSourceIcon } from "@/components/RatingSourceIcon"
 import {
@@ -196,7 +197,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
     ed.defaultBlurEnabled, ed.defaultBlurIntensity, ed.defaultBlurFade,
     ed.defaultBlurDarkness, ed.defaultGradientHeight, ed.defaultAutoRotateClean,
     ed.defaultLogoFitEnabled, ed.defaultNetworkLogo, ed.defaultRibbonSide,
-    ed.defaultEpisodeMetadataSource, ed.defaultRegion,
+    ed.defaultEpisodeMetadataSource, ed.defaultRegion, ed.defaultDisabledBadgeCategories,
   ])
   const lastSnapshotRef = useRef<string | null>(null)
   const runSaveRef = useRef(runSaveDefaults)
@@ -563,6 +564,45 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
             </div>
           </div>
         </div>
+      </div>
+
+
+      {/* Badge categories (automatic top badge) */}
+      <div className="bg-surface/50 border border-surface2/60 rounded-xl p-3.5 space-y-2 shadow-sm">
+        <details>
+          <summary className="font-semibold text-zinc-200 flex items-center gap-1.5 cursor-pointer list-none">
+            <Trophy className="w-3.5 h-3.5 text-amber-500" />
+            {t("ui.badgeCategories")}
+            <ChevronDown className="w-3.5 h-3.5 text-zinc-400 ml-auto" />
+          </summary>
+          <p className="text-[11px] text-muted pt-2">{t("ui.badgeCategoriesHint")}</p>
+          {(["release", "rank", "episodes", "status", "acclaim", "story", "extra"] as const).map((group) => (
+            <div key={group} className="pt-2">
+              <div className="text-[11px] text-muted font-medium pb-1">
+                {t(`ui.badgeCategoryGroup${group[0].toUpperCase()}${group.slice(1)}`)}
+              </div>
+              <div className="space-y-1.5">
+                {BADGE_CATEGORIES.filter((c) => c.group === group).map((c) => {
+                  const enabled = !ed.defaultDisabledBadgeCategories.includes(c.id)
+                  const label = t(c.labelKey).replace(/\s*·?\s*\{[^}]+\}/g, "").trim() || c.id
+                  return (
+                    <div key={c.id} className="flex items-center justify-between gap-3">
+                      <span className="text-zinc-300 text-xs">{label}</span>
+                      <Toggle
+                        value={enabled}
+                        onChange={(v) => {
+                          ed.setDefaultDisabledBadgeCategories((prev) =>
+                            v ? prev.filter((id) => id !== c.id) : [...prev, c.id])
+                        }}
+                        label={label}
+                      />
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          ))}
+        </details>
       </div>
 
       {/* Stili Grafici Predefiniti */}
