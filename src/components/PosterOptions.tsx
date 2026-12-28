@@ -40,11 +40,18 @@ export function PosterOptions({ posters, posterActivePath, lang, selectPoster, a
     if (isRefreshing) return
     setIsRefreshing(true)
     try {
+      let redditStatus: string | undefined
       if (selected?.id) {
-        await fetchReddit(true)
+        redditStatus = await fetchReddit(true)
       }
       await refreshPosters()
-      toast.success(t("ui.postersRefreshed") || "Refreshed latest posters from TMDB & Reddit!")
+      if (redditStatus === "blocked" || redditStatus === "not_configured") {
+        toast.error("Reddit bridge is blocked — add Reddit API credentials (REDDIT_CLIENT_ID / REDDIT_CLIENT_SECRET) to enable community posters.")
+      } else if (redditStatus === "rate_limited") {
+        toast.error("Reddit rate limit hit — try refreshing again in a minute.")
+      } else {
+        toast.success(t("ui.postersRefreshed") || "Refreshed latest posters from TMDB & Reddit!")
+      }
     } catch {
       toast.error(t("ui.refreshFailed") || "Failed to refresh posters")
     } finally {
@@ -68,8 +75,8 @@ export function PosterOptions({ posters, posterActivePath, lang, selectPoster, a
   const [isFetchingReddit, setIsFetchingReddit] = useState(false)
 
   // Fetch Reddit Posters
-  const fetchReddit = async (force = false) => {
-    if (!selected?.id) return
+  const fetchReddit = async (force = false): Promise<string | undefined> => {
+    if (!selected?.id) return undefined
     setIsFetchingReddit(true)
     try {
       const res = await fetch(`/api/reddit-posters?tmdbId=${selected.id}${force ? '&force=true' : ''}`)
@@ -85,9 +92,12 @@ export function PosterOptions({ posters, posterActivePath, lang, selectPoster, a
           _redditFlair: rp.flair
         }))
         setRedditPosters(imgs)
+        return typeof data.status === "string" ? data.status : undefined
       }
+      return "error"
     } catch (err) {
       console.error(err)
+      return "error"
     } finally {
       setIsFetchingReddit(false)
     }
