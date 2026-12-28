@@ -11,6 +11,10 @@ export interface BuildStremioPosterUrlInput {
   readonly type: StremioPosterType
   readonly id: number
   readonly defaults: ServerDefaults
+  /** Raw saved server defaults (before any config-token merge). A badge
+   *  toggle saved OFF here is a master switch: it wins over per-title
+   *  mappings and installed config tokens. Defaults to `defaults`. */
+  readonly serverDefaults?: ServerDefaults
   readonly mapping?: Mapping | null
   readonly apiKey?: string
   readonly mdblistKey?: string
@@ -33,6 +37,14 @@ export function buildStremioPosterUrl(input: BuildStremioPosterUrlInput): URL {
   })
 
   const mapping = input.mapping ?? null
+  const sd = input.serverDefaults ?? input.defaults
+  const masterOff = {
+    globalBadges: sd.globalBadges === false,
+    rankingBadges: sd.rankingBadges === false,
+    badgeGenre: sd.badgeGenre === false,
+    badgeYear: sd.badgeYear === false,
+    badgeRating: sd.badgeRating === false,
+  }
   // Custom badge testuale salvato per-titolo: emesso come `extra` (il server
   // risolve le label prefissate __badge.* con la lingua della richiesta).
   // Le rank-key (__badge.today/anime/movie/series e label equivalenti) sono
@@ -57,11 +69,11 @@ export function buildStremioPosterUrl(input: BuildStremioPosterUrlInput): URL {
     // configOverride.globalBadges vince su mapping.showBadges). Il server
     // applica query > mapping > config > defaults, quindi l'esplicito è
     // sempre fedele al mapping senza alterare i titoli senza mapping.
-    globalBadges: mapping?.showBadges ?? input.defaults.globalBadges,
-    rankingBadges: mapping?.rankingBadges ?? input.defaults.rankingBadges,
-    badgeGenre: input.mapping?.badgeGenre ?? input.defaults.badgeGenre,
-    badgeYear: input.mapping?.badgeYear ?? input.defaults.badgeYear,
-    badgeRating: input.mapping?.badgeRating ?? input.defaults.badgeRating,
+    globalBadges: masterOff.globalBadges ? false : (mapping?.showBadges ?? input.defaults.globalBadges),
+    rankingBadges: masterOff.rankingBadges ? false : (mapping?.rankingBadges ?? input.defaults.rankingBadges),
+    badgeGenre: masterOff.badgeGenre ? false : (input.mapping?.badgeGenre ?? input.defaults.badgeGenre),
+    badgeYear: masterOff.badgeYear ? false : (input.mapping?.badgeYear ?? input.defaults.badgeYear),
+    badgeRating: masterOff.badgeRating ? false : (input.mapping?.badgeRating ?? input.defaults.badgeRating),
     manualQuality: input.mapping?.manualQuality ?? input.defaults.manualQuality,
     ratingSources: input.defaults.ratingSources,
     badgeStyle: mapping?.badgeStyle ?? input.defaults.badgeStyle,

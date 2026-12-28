@@ -24,6 +24,7 @@ vi.mock("@/lib/store", () => ({
 
 vi.mock("@/lib/server-defaults", () => ({
   getServerDefaults: vi.fn(() => ({ defaultLogoFitEnabled: true, badgeStyle: "shadow", rankingBadgeStyle: "default" })),
+  getServerDefaultsReady: vi.fn(async () => ({ defaultLogoFitEnabled: true, badgeStyle: "shadow", rankingBadgeStyle: "default" })),
 }))
 
 vi.mock("@/lib/poster-auto-fit", () => ({

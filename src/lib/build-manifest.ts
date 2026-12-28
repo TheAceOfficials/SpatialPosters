@@ -5,7 +5,7 @@ import { SPATIALPOSTERS_CATALOGS, SPATIALPOSTERS_PEOPLE_SEARCH_CATALOGS } from "
 import { getOriginFromRequest } from "@/lib/poster-public-url"
 import { decodeConfig, type SpatialUserConfig } from "@/lib/config-token"
 import { normalizeCatalogIdKeys, normalizeCatalogIdList } from "@/lib/catalog-definitions"
-import { getServerDefaults } from "@/lib/server-defaults"
+import { getServerDefaultsReady } from "@/lib/server-defaults"
 import { getRegionDef, normalizeRegion, parseRegion, type RegionDef } from "@/lib/regions"
 
 const MOVIE_GENRES = [
@@ -52,7 +52,7 @@ export async function buildManifestResponse(req: NextRequest, user?: string | nu
     userConfig = decodeConfig(config)
   }
   if (!userConfig) {
-    const serverDefaults = getServerDefaults()
+    const serverDefaults = await getServerDefaultsReady()
     userConfig = {
       disabledCatalogIds: serverDefaults.disabledCatalogIds,
       homeDisabledCatalogIds: serverDefaults.homeDisabledCatalogIds,
@@ -105,7 +105,7 @@ export async function buildManifestResponse(req: NextRequest, user?: string | nu
 
   // Regione manifest: config-token > default server > IT. I cataloghi Top 20
   // JustWatch mostrano bandiera/nome del paese attivo (le rinomine utente vincono).
-  const manifestRegion = getRegionDef(parseRegion(userConfig?.region) ?? normalizeRegion(getServerDefaults().region))
+  const manifestRegion = getRegionDef(parseRegion(userConfig?.region) ?? normalizeRegion((await getServerDefaultsReady()).region))
 
   // Applica rinomine personalizzate dei cataloghi + nomi regione per i Top 20 JW
   catalogs = catalogs.map((cat) => {

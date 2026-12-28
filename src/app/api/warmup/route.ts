@@ -6,7 +6,7 @@ import { getJWRankings } from "@/lib/justwatch"
 // consentito. Su Hobby (10s) non completa comunque; su Pro vale 60s.
 export const maxDuration = 60
 import { buildPosterPublicUrl } from "@/lib/poster-public-url"
-import { getServerDefaults } from "@/lib/server-defaults"
+import { getServerDefaults, getServerDefaultsReady } from "@/lib/server-defaults"
 import { buildStremioPosterSearchParams } from "@/lib/stremio-poster-params"
 import { getAll } from "@/lib/store"
 import { getTrending, resolveRequestApiKey } from "@/lib/tmdb"
@@ -103,6 +103,7 @@ function constantTimeEqual(a: string, b: string): boolean {
 }
 
 export async function POST(req: NextRequest) {
+  await getServerDefaultsReady()
   const warmupToken = envWithFallback("WARMUP_TOKEN")
   const isPublic = envWithFallback("PUBLIC_INSTANCE") === "1"
   if (isPublic) {

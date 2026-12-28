@@ -6,7 +6,7 @@ import { bumpCatalogEpoch } from "@/lib/catalog-epoch"
 import { mappingSchema } from "@/lib/validation"
 import { checkAdminToken, requireAdminToken, isSameOrigin, adminAuthResponse, originMismatchResponse } from "@/lib/auth"
 import { getWarmupCatalogs } from "@/lib/catalog-definitions"
-import { getServerDefaults } from "@/lib/server-defaults"
+import { getServerDefaultsReady } from "@/lib/server-defaults"
 import { buildStremioPosterUrl } from "@/lib/stremio-poster-url"
 import { resolveRequestApiKey } from "@/lib/tmdb"
 import { createLogger } from "@/lib/logger"
@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
         origin: internalOrigin,
         type: parsed.data.mediaType === "tv" ? "series" : "movie",
         id: parsed.data.tmdbId,
-        defaults: getServerDefaults(),
+        defaults: await getServerDefaultsReady(),
         mapping: savedMapping,
         lang: parsed.data.language || "it",
       })

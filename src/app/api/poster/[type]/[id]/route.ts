@@ -5,7 +5,7 @@ import { getImages, getDetails, getExternalIds, getKeywords, resolveRequestApiKe
 import { getJWRankings } from "@/lib/justwatch"
 import { getById } from "@/lib/store"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
-import { getServerDefaults } from "@/lib/server-defaults"
+import { getServerDefaultsReady } from "@/lib/server-defaults"
 import { getRegionDef, normalizeRegion, parseRegion, defaultRegionForLang } from "@/lib/regions"
 import { BEST_FIT_GLOBAL } from "@/lib/best-fit-config"
 import { warmFonts } from "@/lib/svg-badge"
@@ -25,12 +25,14 @@ import {
   RENDER_SLOT_WAIT_MS,
   acquirePosterRenderSlot,
   beginPosterRender,
+  dynamicPosterTtlSec,
   getPendingPoster,
   isImmutablePosterRequest,
   isPosterRefreshRequest,
   normalizePosterCacheParams,
   posterHeaders,
   posterNotModifiedHeaders,
+  posterRedirectResponse,
   posterResponse,
   readCachedPoster,
   readCachedPosterAsync,
@@ -144,7 +146,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
 
   // 1. Get mapping + server defaults (no network)
   let mapping = await getById(mediaType, tmdbId)
-  const sd = getServerDefaults()
+  const sd = await getServerDefaultsReady()
   const qRegion = parseRegion(req.nextUrl.searchParams.get("region") ?? req.nextUrl.searchParams.get("country"))
   const configRegion = parseRegion(configOverride?.region)
   const langParam = req.nextUrl.searchParams.get("lang") || mapping?.language
@@ -190,32 +192,34 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   })
   const refreshRequest = isPosterRefreshRequest(req.nextUrl.searchParams)
   const isPreview = req.nextUrl.searchParams.has("preview")
-  // Poster non-mappato (composto al volo con dati dinamici): TTL ridotto (6h)
-  // invece delle 24h del path mappato, così rank/IMDb Top 250 non restano
-  // stantii per un giorno intero. Il flag non cambia per tutta la richiesta.
+  // Poster non-mappato (composto al volo con dati dinamici): TTL dinamico
+  // (default 7 giorni, jitter ±10% per cache key) condiviso da header HTTP,
+  // cache in memoria e storage esterno. Il flag non cambia per tutta la
+  // richiesta.
   const dynamicPoster = !mapping
+  const dynamicTtlSec = dynamicPoster ? dynamicPosterTtlSec(cacheKey) : undefined
 
   // 3. Cache check (L1 Memory + L2 ImgBB Storage + L3 R2 Storage)
   const cachedPoster = await readCachedPosterAsync(cacheKey, outputFormat)
   if (cachedPoster.imgbbUrl && !isPreview && req.nextUrl.searchParams.get("redirect") !== "0") {
-    log.debug("Poster cache hit: 307 Redirect to ImgBB", { mediaType, tmdbId, imgbbUrl: cachedPoster.imgbbUrl, ms: Date.now() - startTime })
+    log.debug("Poster cache hit: 307 redirect to external storage", { mediaType, tmdbId, storageUrl: cachedPoster.imgbbUrl, ms: Date.now() - startTime })
     recordPosterRequest(true, outputFormat)
-    return Response.redirect(cachedPoster.imgbbUrl, 307)
+    return posterRedirectResponse(cachedPoster.imgbbUrl, immutablePoster, dynamicPoster, dynamicTtlSec)
   }
   if (cachedPoster.payload) {
     recordPosterRequest(true, outputFormat)
     if (!isPreview && req.headers.get("If-None-Match") === cachedPoster.payload.etag) {
       log.debug("Poster cache: 304", { mediaType, tmdbId, ms: Date.now() - startTime })
-      return new Response(null, { status: 304, headers: posterNotModifiedHeaders(cachedPoster.payload.etag, immutablePoster, dynamicPoster) })
+      return new Response(null, { status: 304, headers: posterNotModifiedHeaders(cachedPoster.payload.etag, immutablePoster, dynamicPoster, dynamicTtlSec) })
     }
     if (!cachedPoster.stale) {
       log.debug("Poster cache: fresh hit", { mediaType, tmdbId, ms: Date.now() - startTime })
-      return posterResponse(cachedPoster.payload, immutablePoster, isPreview, dynamicPoster, outputFormat)
+      return posterResponse(cachedPoster.payload, immutablePoster, isPreview, dynamicPoster, outputFormat, dynamicTtlSec)
     }
     if (!refreshRequest) {
       schedulePosterRefresh(req, isPreview)
       log.debug("Poster cache: stale hit (refresh scheduled)", { mediaType, tmdbId, ms: Date.now() - startTime })
-      return posterResponse(cachedPoster.payload, immutablePoster, isPreview, dynamicPoster, outputFormat)
+      return posterResponse(cachedPoster.payload, immutablePoster, isPreview, dynamicPoster, outputFormat, dynamicTtlSec)
     }
   }
 
@@ -236,7 +240,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       recordPosterRequest(true, outputFormat)
       // Finding 5: il waiter della preview deve ricevere gli header no-store
       // anche quando si coalesce con un render in flight (era hardcoded false).
-      return posterResponse(payload, immutablePoster, isPreview, dynamicPoster, outputFormat)
+      return posterResponse(payload, immutablePoster, isPreview, dynamicPoster, outputFormat, dynamicTtlSec)
     }
     // Coalesce scaduto: o il render è fallito (negative cache) o è ancora in
     // corso — mai duplicare il render, rispondere 503 con backoff esplicito.
@@ -401,7 +405,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     if (req.headers.get("If-None-Match") === etag) {
       clearTimeout(renderDeadline)
       completePosterRender(null)
-      return new Response(null, { status: 304, headers: posterNotModifiedHeaders(etag, immutablePoster, dynamicPoster) })
+      return new Response(null, { status: 304, headers: posterNotModifiedHeaders(etag, immutablePoster, dynamicPoster, dynamicTtlSec) })
     }
   } else {
     const preferredLanguage = req.nextUrl.searchParams.get("lang") || "it"
@@ -608,8 +612,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     // trend. Con un config token la personalizzazione è esplicita → i flag off
     // devono valere.
     const hasQueryEarly = !!queryPoster || !!mapping || !!configToken
-    const badgesEnabledEarly = hasQueryEarly ? (qBadgesEarly !== null ? qBadgesEarly !== "0" : showBadges) : true
-    const rankingEnabledEarly = hasQueryEarly ? (qRankingEarly !== null ? qRankingEarly !== "0" : rankingBadges) : true
+    // Master-off in saved defaults wins over mapping/config (explicit query
+    // still wins for editor preview); no query/mapping/config falls back to
+    // the saved defaults instead of forcing badges ON.
+    const badgesEnabledEarly = qBadgesEarly !== null ? qBadgesEarly !== "0" : sd.globalBadges === false ? false : hasQueryEarly ? showBadges : (sd.globalBadges ?? true)
+    const rankingEnabledEarly = qRankingEarly !== null ? qRankingEarly !== "0" : sd.rankingBadges === false ? false : hasQueryEarly ? rankingBadges : (sd.rankingBadges ?? true)
     const qMqEarly = req.nextUrl.searchParams.get("mq")
     const manualQuality = qMqEarly !== null ? qMqEarly : (mapping?.manualQuality ?? configOverride?.manualQuality ?? sd.manualQuality ?? null)
 
@@ -981,11 +988,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     // 11. Cache + response
     const payload = { buffer: composited, etag }
     const mappingTag = `poster:${mediaType}:${tmdbId}`
-    writeCachedPoster(cacheKey, payload, mappingTag, outputFormat, isPreview, topLight)
+    writeCachedPoster(cacheKey, payload, mappingTag, outputFormat, isPreview, topLight, dynamicPoster)
     completePosterRender(payload)
     recordPosterRequest(false, outputFormat)
     log.info("Poster rendered", { mediaType, tmdbId, ms: Date.now() - startTime, bytes: composited.byteLength, cached: !!mappingTag, format: outputFormat })
-    return new Response(new Uint8Array(composited), { headers: posterHeaders(etag, immutablePoster, isPreview, dynamicPoster, outputFormat) })
+    return new Response(new Uint8Array(composited), { headers: posterHeaders(etag, immutablePoster, isPreview, dynamicPoster, outputFormat, dynamicTtlSec) })
   } catch (e) {
     completePosterRender(null)
     recordPosterError()
