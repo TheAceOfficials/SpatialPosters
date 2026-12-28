@@ -203,6 +203,7 @@ async function pictoriumPosterUrl(req: NextRequest, type: "movie" | "series", id
     type,
     id,
     defaults,
+    serverDefaults,
     mapping,
     lang: posterLang,
     region: posterRegion || undefined,

@@ -612,8 +612,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     // trend. Con un config token la personalizzazione è esplicita → i flag off
     // devono valere.
     const hasQueryEarly = !!queryPoster || !!mapping || !!configToken
-    const badgesEnabledEarly = hasQueryEarly ? (qBadgesEarly !== null ? qBadgesEarly !== "0" : showBadges) : true
-    const rankingEnabledEarly = hasQueryEarly ? (qRankingEarly !== null ? qRankingEarly !== "0" : rankingBadges) : true
+    // Master-off in saved defaults wins over mapping/config (explicit query
+    // still wins for editor preview); no query/mapping/config falls back to
+    // the saved defaults instead of forcing badges ON.
+    const badgesEnabledEarly = qBadgesEarly !== null ? qBadgesEarly !== "0" : sd.globalBadges === false ? false : hasQueryEarly ? showBadges : (sd.globalBadges ?? true)
+    const rankingEnabledEarly = qRankingEarly !== null ? qRankingEarly !== "0" : sd.rankingBadges === false ? false : hasQueryEarly ? rankingBadges : (sd.rankingBadges ?? true)
     const qMqEarly = req.nextUrl.searchParams.get("mq")
     const manualQuality = qMqEarly !== null ? qMqEarly : (mapping?.manualQuality ?? configOverride?.manualQuality ?? sd.manualQuality ?? null)
 

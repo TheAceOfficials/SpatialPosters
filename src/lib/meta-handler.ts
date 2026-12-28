@@ -113,6 +113,7 @@ async function pictoriumPosterUrl(
     type,
     id,
     defaults,
+    serverDefaults,
     mapping,
     lang: posterLang,
     config: configParam || undefined,
