@@ -119,6 +119,8 @@ const ENV_DEFAULTS: ServerDefaults = defaultsFromEnv()
 
 let cached: ServerDefaults | null = null
 let warmPromise: Promise<void> | null = null
+let defaultsLoaded = false
+let cacheGeneration = 0
 let writeQueue = Promise.resolve()
 
 function logDefaultsError(action: string, error: unknown): void {
@@ -154,9 +156,15 @@ async function kvLoadDefaults(): Promise<ServerDefaults> {
 /** Carica i defaults in cache (una sola volta per cold start). */
 function warmDefaults(): Promise<void> {
   if (warmPromise) return warmPromise
+  const generation = cacheGeneration
   warmPromise = (async () => {
     const d = useKv ? await kvLoadDefaults() : await loadFromDisk()
-    cached = d
+    // A save that landed while this load was in flight wins: never let a
+    // stale KV/disk read overwrite fresher in-memory defaults.
+    if (generation === cacheGeneration) {
+      cached = d
+      defaultsLoaded = true
+    }
   })().catch(() => {})
   return warmPromise
 }
@@ -179,15 +187,31 @@ export function getServerDefaults(): ServerDefaults {
     }
   }
   cached = loaded ?? {}
+  if (!useKv) defaultsLoaded = true
   warmDefaults()
   return { ...ENV_DEFAULTS, ...cached }
+}
+
+/**
+ * Async variant for request paths that render or build poster URLs.
+ * On a cold serverless instance the KV copy of the saved defaults is not
+ * in memory yet; the sync getter would return empty defaults (badges ON)
+ * for the first requests even when the user saved badges OFF, and those
+ * wrong posters then get cached. Awaiting this guarantees the saved
+ * defaults are loaded before they are used.
+ */
+export async function getServerDefaultsReady(): Promise<ServerDefaults> {
+  if (!defaultsLoaded) await warmDefaults()
+  return getServerDefaults()
 }
 export async function setServerDefaults(d: ServerDefaults): Promise<void> {
   if (useKv) {
     try {
       const { kv } = await import("@vercel/kv")
       await kv.set(KV_KEY, d)
+      cacheGeneration++
       cached = { ...d }
+      defaultsLoaded = true
     } catch (error) {
       logDefaultsError("failed to write defaults (KV)", error)
       throw error
@@ -200,7 +224,9 @@ export async function setServerDefaults(d: ServerDefaults): Promise<void> {
     try {
       await fs.mkdir(DATA_DIR, { recursive: true })
       await fs.writeFile(FILE, JSON.stringify(d, null, 2))
+      cacheGeneration++
       cached = { ...d }
+      defaultsLoaded = true
     } catch (error) {
       logDefaultsError("failed to write defaults", error)
       throw error

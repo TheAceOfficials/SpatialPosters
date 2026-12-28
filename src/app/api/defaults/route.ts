@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server"
-import { getServerDefaults, setServerDefaults, type ServerDefaults } from "@/lib/server-defaults"
+import { getServerDefaultsReady, setServerDefaults, type ServerDefaults } from "@/lib/server-defaults"
 import { cacheInvalidatePosterData } from "@/lib/cache"
 import { bumpCatalogEpoch } from "@/lib/catalog-epoch"
 import { checkAdminToken, isSameOrigin, adminAuthResponse, originMismatchResponse } from "@/lib/auth"
@@ -54,7 +54,7 @@ const defaultsSchema = z.object({
 })
 
 export async function GET(req: NextRequest) {
-  const d = getServerDefaults()
+  const d = await getServerDefaultsReady()
   if (checkAdminToken(req)) {
     const serverKeys = {
       tmdbKey: envWithFallback("TMDB_KEY") || process.env.TMDB_API_KEY || "",
@@ -83,7 +83,7 @@ export async function PUT(req: NextRequest) {
     return Response.json({ error: "Validation failed", details: parsed.error.flatten() }, { status: 400 })
   }
   try {
-    const current = getServerDefaults()
+    const current = await getServerDefaultsReady()
     // Merge invece di replace: un payload parziale NON deve azzerare i default
     // già salvati (altrimenti salvare un solo campo cancellerebbe gli altri).
     const next: Record<string, unknown> = { ...current, ...parsed.data }

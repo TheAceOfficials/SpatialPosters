@@ -127,8 +127,26 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
 
   const qBadges = q.get("badges")
   const qRanking = q.get("ranking")
-  const badgesEnabled = hasQuery ? (qBadges !== null ? qBadges !== "0" : (configOverride !== null ? configOverride.globalBadges : showBadges)) : true
-  const rankingEnabled = hasQuery ? (qRanking !== null ? qRanking !== "0" : (configOverride !== null ? configOverride.rankingBadges : rankingBadges)) : true
+  // Master-off: a badge toggle saved OFF in server defaults wins over the
+  // per-title mapping and any installed config token, so turning badges off
+  // in Settings applies everywhere. An explicit query flag still wins
+  // (editor preview / explicit per-request choice); catalog/meta URLs are
+  // built with the master-off already applied. Without any query/mapping/
+  // config, server defaults decide instead of forcing badges ON.
+  const badgesEnabled = qBadges !== null
+    ? qBadges !== "0"
+    : sd.globalBadges === false
+      ? false
+      : hasQuery
+        ? (configOverride !== null ? configOverride.globalBadges : showBadges)
+        : (sd.globalBadges ?? true)
+  const rankingEnabled = qRanking !== null
+    ? qRanking !== "0"
+    : sd.rankingBadges === false
+      ? false
+      : hasQuery
+        ? (configOverride !== null ? configOverride.rankingBadges : rankingBadges)
+        : (sd.rankingBadges ?? true)
 
   // Componenti badge genere/rating — precedenza: query `bg/by/br` > mapping salvato
   // > config token/profilo > server defaults > true (tutti ON di default).
@@ -136,9 +154,9 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   const qBy = q.get("by")
   const qBr = q.get("br")
   const qBq = q.get("bq")
-  const badgeGenre = qBg !== null ? qBg !== "0" : (mapping?.badgeGenre ?? configOverride?.badgeGenre ?? sd.badgeGenre ?? true)
-  const badgeYear = qBy !== null ? qBy !== "0" : (mapping?.badgeYear ?? configOverride?.badgeYear ?? sd.badgeYear ?? true)
-  const badgeRating = qBr !== null ? qBr !== "0" : (mapping?.badgeRating ?? configOverride?.badgeRating ?? sd.badgeRating ?? true)
+  const badgeGenre = qBg !== null ? qBg !== "0" : sd.badgeGenre === false ? false : (mapping?.badgeGenre ?? configOverride?.badgeGenre ?? sd.badgeGenre ?? true)
+  const badgeYear = qBy !== null ? qBy !== "0" : sd.badgeYear === false ? false : (mapping?.badgeYear ?? configOverride?.badgeYear ?? sd.badgeYear ?? true)
+  const badgeRating = qBr !== null ? qBr !== "0" : sd.badgeRating === false ? false : (mapping?.badgeRating ?? configOverride?.badgeRating ?? sd.badgeRating ?? true)
   const qMq = q.get("mq")
   const manualQuality = qMq !== null ? qMq : (mapping?.manualQuality ?? configOverride?.manualQuality ?? sd.manualQuality ?? null)
   const qMf = q.get("mf")

@@ -2,7 +2,7 @@ import crypto from "node:crypto"
 import { NextRequest } from "next/server"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { cacheGet, cacheSet } from "@/lib/cache"
-import { getServerDefaults } from "@/lib/server-defaults"
+import { getServerDefaultsReady } from "@/lib/server-defaults"
 import { POSTER_URL_VERSION } from "@/lib/render-version"
 import { getById } from "@/lib/store"
 import { decodeConfig, type PictoriumUserConfig } from "@/lib/config-token"
@@ -104,7 +104,7 @@ async function pictoriumPosterUrl(
   mdblistKeyParam?: string | null,
   posterLang = "it",
 ): Promise<string> {
-  const serverDefaults = getServerDefaults()
+  const serverDefaults = await getServerDefaultsReady()
   const userConfig = configParam ? decodeConfig(configParam) : null
   const defaults = userConfig ? { ...serverDefaults, ...userConfig } : serverDefaults
   const mapping = await getById(type === "series" ? "tv" : "movie", id)
@@ -113,6 +113,7 @@ async function pictoriumPosterUrl(
     type,
     id,
     defaults,
+    serverDefaults,
     mapping,
     lang: posterLang,
     config: configParam || undefined,
@@ -137,6 +138,7 @@ export async function pictoriumMeta(
 ): Promise<Response> {
   const rl = await rateLimit(rateLimitKey(req), "catalog")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
+  await getServerDefaultsReady()
 
   const cleanId = rawId.replace(/\.json$/, "")
   if (cleanId.length > 80) return metaResponse({ meta: null })
@@ -155,7 +157,7 @@ export async function pictoriumMeta(
     userConfig = decodeConfig(configParam)
   }
   if (!userConfig) {
-    userConfig = getServerDefaults()
+    userConfig = await getServerDefaultsReady()
   }
 
   const episodeMetadataSource = userConfig?.episodeMetadataSource || (tvdbApiKey ? "tvdb" : "tmdb")

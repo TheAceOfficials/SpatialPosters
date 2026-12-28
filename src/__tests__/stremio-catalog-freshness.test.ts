@@ -11,9 +11,13 @@ vi.mock("@/lib/store", () => ({
   getById: vi.fn(),
 }))
 
-vi.mock("@/lib/server-defaults", () => ({
-  getServerDefaults: vi.fn(() => ({})),
-}))
+vi.mock("@/lib/server-defaults", () => {
+  const getServerDefaults = vi.fn(() => ({}))
+  return {
+    getServerDefaults,
+    getServerDefaultsReady: vi.fn(async () => getServerDefaults()),
+  }
+})
 
 // Epoch controllabile: simula il bump visto da UN'ALTRA istanza serverless.
 let epoch = "e1"

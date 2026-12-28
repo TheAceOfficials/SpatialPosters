@@ -6,7 +6,7 @@ import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
 import { ApiError, http } from "@/lib/http"
-import { saveDefaults } from "@/lib/save-defaults"
+import { saveDefaultsDetailed } from "@/lib/save-defaults"
 import { SliderRow } from "@/components/SliderRow"
 import { Toggle } from "@/components/Toggle"
 import { BadgeStyleSelector, MenuItem } from "@/components/ui"
@@ -68,7 +68,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
   const [sourcesOpen, setSourcesOpen] = useState(false)
   const [editVal, setEditVal] = useState<string | null>(null)
   const [editTxt, setEditTxt] = useState("")
-  const [saved, setSaved] = useState(false)
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error" | "locked">("idle")
   const settingsRef = useRef<HTMLDivElement>(null)
   const [clearStatus, setClearStatus] = useState<"idle" | "clearing" | "cleared">("idle")
   const clearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -167,14 +167,50 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
     }
   }
 
-  const handleSaveDefaults = () => {
-    void saveDefaults({ selected, mappingsMap }, ed).then((synced) => {
-      if (!synced) toast.warning(t("ui.defaultsSyncFailed"))
-    })
-    setSaved(true)
-    if (savedTimerRef.current) clearTimeout(savedTimerRef.current)
-    savedTimerRef.current = setTimeout(() => setSaved(false), 1500)
+  // Honest save state: "Saved" only after the server confirms. A 401 means
+  // the PIN session is missing/expired — say so instead of pretending.
+  const runSaveDefaults = async () => {
+    setSaveState("saving")
+    const result = await saveDefaultsDetailed({ selected, mappingsMap }, ed)
+    if (result.ok) {
+      setSaveState("saved")
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current)
+      savedTimerRef.current = setTimeout(() => setSaveState("idle"), 2000)
+    } else if (result.status === 401) {
+      setSaveState("locked")
+      toast.error(t("ui.defaultsSaveLocked"))
+    } else {
+      setSaveState("error")
+      toast.error(t("ui.defaultsSyncFailed"))
+    }
   }
+  const handleSaveDefaults = () => { void runSaveDefaults() }
+
+  // Auto-save: changing any default toggle/setting persists to the server
+  // (debounced) without needing the Save button. The first snapshot after
+  // mount is the hydrated state, not a user change, so it is skipped.
+  const defaultsSnapshot = JSON.stringify([
+    ed.defaultGlobalBadges, ed.defaultRankingBadges, ed.defaultBadgeGenre,
+    ed.defaultBadgeYear, ed.defaultBadgeRating, ed.defaultManualQuality,
+    ed.defaultRatingSources, ed.defaultBadgeStyle, ed.defaultRankingBadgeStyle,
+    ed.defaultBlurEnabled, ed.defaultBlurIntensity, ed.defaultBlurFade,
+    ed.defaultBlurDarkness, ed.defaultGradientHeight, ed.defaultAutoRotateClean,
+    ed.defaultLogoFitEnabled, ed.defaultNetworkLogo, ed.defaultRibbonSide,
+    ed.defaultEpisodeMetadataSource, ed.defaultRegion,
+  ])
+  const lastSnapshotRef = useRef<string | null>(null)
+  const runSaveRef = useRef(runSaveDefaults)
+  runSaveRef.current = runSaveDefaults
+  useEffect(() => {
+    if (lastSnapshotRef.current === null) {
+      lastSnapshotRef.current = defaultsSnapshot
+      return
+    }
+    if (lastSnapshotRef.current === defaultsSnapshot) return
+    lastSnapshotRef.current = defaultsSnapshot
+    const timer = setTimeout(() => { void runSaveRef.current() }, 800)
+    return () => clearTimeout(timer)
+  }, [defaultsSnapshot])
 
   // Barra di navigazione delle schede (Tabs)
   const tabsNav = (
@@ -1130,11 +1166,15 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
         onClick={handleSaveDefaults}
         className="flex items-center justify-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold bg-zinc-100 hover:bg-white text-zinc-950 shadow-lg shadow-white/10 active:scale-95 transition-all border border-white/40 cursor-pointer"
       >
-        {saved ? (
+        {saveState === "saved" ? (
           <>
             <Check className="w-3.5 h-3.5 text-zinc-950" />
             <span className="text-zinc-950 font-bold">{t("ui.saved")}</span>
           </>
+        ) : saveState === "saving" ? (
+          <span className="text-zinc-950 font-bold">{t("ui.savingDefaults")}</span>
+        ) : saveState === "locked" || saveState === "error" ? (
+          <span className="text-zinc-950 font-bold">{t("ui.defaultsNotSaved")}</span>
         ) : (
           <>
             <Save className="w-3.5 h-3.5 text-zinc-950" />

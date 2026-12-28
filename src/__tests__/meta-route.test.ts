@@ -12,6 +12,7 @@ vi.mock("@/lib/store", () => ({
 
 vi.mock("@/lib/server-defaults", () => ({
   getServerDefaults: vi.fn(() => ({})),
+  getServerDefaultsReady: vi.fn(async () => ({})),
 }))
 
 vi.mock("@/lib/tvdb", async (importOriginal) => {
