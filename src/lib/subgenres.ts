@@ -189,7 +189,7 @@ export function getAllSubGenreMatches(keywords: string[], locale = "it"): SubGen
     const hit = sub.exact
       ? sub.keywords.some((kw) => normalized.includes(kw))
       : sub.keywords.some((kwPattern) => normalized.some((nk) => matchKeywordPattern(nk, kwPattern)))
-    if (hit) out.push({ key: sub.key, label: sub.labels[lang] || sub.labels.en || sub.labels.it })
+    if (hit) out.push({ key: sub.key, label: sub.labels[lang] || sub.labels.it || sub.labels.en })
   }
   return out
 }

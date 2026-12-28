@@ -80,8 +80,8 @@ describe("GET /api/tmdb/[id]/details (voto medio TMDB+IMDb)", () => {
     expect(keys).toHaveLength(2)
     // Chiavi diverse → non c'è cache hit incrociato con un'altra chiave mdblist.
     expect(keys[0]).not.toBe(keys[1])
-    // Prefisso standard details:v11.
-    expect(keys[0]).toMatch(/^details:v11:movie:123:it-IT:/)
+    // Prefisso standard details:v12.
+    expect(keys[0]).toMatch(/^details:v12:movie:123:it-IT:/)
     // La chiave API non deve apparire in chiaro nel cache key (hash sha1 a 8 hex).
     expect(keys[0]).not.toContain("keyAAA")
     expect(keys[1]).not.toContain("keyBBB")
