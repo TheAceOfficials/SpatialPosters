@@ -4,7 +4,8 @@ import { useState, useRef, useEffect, useCallback } from "react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { useSearchCtx } from "@/lib/contexts/SearchContext"
-import { posterUrl, titleOf, yearOf } from "@/lib/utils"
+import { titleOf, yearOf } from "@/lib/utils"
+import { resolvePosterPreviewSrc } from "@/lib/poster-preview"
 import { SearchBar } from "@/components/SearchBar"
 import { PosterCardSkeleton } from "@/components/Skeleton"
 import { Clock, X, Check, ChevronDown, Clapperboard, Tv, Star, Trash2 } from "lucide-react"
@@ -146,14 +147,14 @@ export function SearchView() {
               const year = yearOf(r)
               const title = titleOf(r)
 
-              // Resolves poster source prioritizing saved cloud storage (Cloudinary/ImgBB) or customized saved mapping
-              const posterSrc = mapping?.imgbbUrl
-                ? mapping.imgbbUrl
-                : mapping
-                ? `/api/poster/${r.media_type}/${r.id}${tmdbKey ? `?api_key=${encodeURIComponent(tmdbKey)}` : ""}`
-                : r.poster_path
-                ? posterUrl(r.poster_path, "w342")
-                : null
+              // Saved/mapped titles preview the user's set poster (shared with live dropdown)
+              const posterSrc = resolvePosterPreviewSrc({
+                mapping,
+                mediaType: r.media_type,
+                id: r.id,
+                posterPath: r.poster_path,
+                tmdbKey,
+              })
 
               return (
                 <button
