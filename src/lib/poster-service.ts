@@ -110,6 +110,16 @@ export interface GenerationInput {
   accentOverride: { genreColor: string; rankColor: string } | null
   /** Pre-resolved IMDb Top 250 membership. Falls back gracefully when falsy. */
   imdbTop250?: boolean
+  imdbRank?: number | null
+  voteCount?: number | null
+  movieStatus?: string | null
+  nextEpisode?: { airDate: string | null; seasonNumber?: number | null; episodeNumber?: number | null; episodeType?: string | null } | null
+  episodeCount?: number | null
+  runtimeMinutes?: number | null
+  genreIds?: readonly number[]
+  genreNames?: readonly string[]
+  badgeReleaseDates?: import("./poster-badge").BadgeReleaseDates | null
+  ratingScores?: Record<string, number> | null
   /** Path sorgente del poster (cache image-level). Assente → niente cache. */
   posterSrc?: string | null
   /** Formato di output negoziazione Accept (jpeg | webp | avif). Default: jpeg. */
@@ -444,6 +454,8 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     lastAirDate, seasonCount, originCountries,
     wikidataResult, tmdbKeywords, locale, t,
     qLabel, queryExtra, qNetLogo, networkLogo, sd, accentOverride, imdbTop250,
+    imdbRank, voteCount, movieStatus, nextEpisode, episodeCount, runtimeMinutes,
+    genreIds, genreNames, badgeReleaseDates, ratingScores,
     posterSrc, logoSrc, backdropSrc,
   } = input
 
@@ -540,6 +552,17 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     tvStatus,
     keywords: [...tmdbKeywords],
     imdbTop250: !!imdbTop250,
+    imdbRank: imdbRank ?? null,
+    voteCount: voteCount ?? null,
+    movieStatus: movieStatus ?? null,
+    nextEpisode: nextEpisode ?? null,
+    episodeCount: episodeCount ?? null,
+    runtimeMinutes: runtimeMinutes ?? null,
+    genreIds: genreIds ? [...genreIds] : undefined,
+    genreNames: genreNames ? [...genreNames] : undefined,
+    releaseDates: badgeReleaseDates ?? null,
+    ratingScores: ratingScores ?? null,
+    disabledCategories: sd.disabledBadgeCategories ?? null,
   }
   const computed = computeTopBadge(badgeInput, t, locale)
   const studioBadge = computed.studioBadge

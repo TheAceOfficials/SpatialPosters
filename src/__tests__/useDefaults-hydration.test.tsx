@@ -43,6 +43,8 @@ const USER_SAVED = {
   episodeMetadataSource: "tvdb",
   badgeFormat: "",
   region: "IT",
+  disableCleanPosters: false,
+  disabledBadgeCategories: [],
 }
 
 function strictWrapper({ children }: { children: ReactNode }) {

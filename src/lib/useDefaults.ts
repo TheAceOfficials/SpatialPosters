@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react"
 import type { BadgeStyle, RankingBadgeStyle } from "./badge-styles"
 import { normalizeRegion } from "./regions"
+import { sanitizeDisabledBadgeCategories } from "./badge-categories"
 import { t } from "./i18n"
 
 export type RibbonSide = "left" | "right"
@@ -32,6 +33,7 @@ export interface DefaultsState {
   defaultEpisodeMetadataSource: "tmdb" | "tvdb"
   /** Regione classifiche (codice JW canonico, es. "IT"). */
   defaultRegion: string
+  defaultDisabledBadgeCategories: string[]
   region: string
   globalBadges: boolean
   rankingBadges: boolean
@@ -77,6 +79,7 @@ const DEFAULTS: DefaultsState = {
   defaultRibbonSide: "left",
   defaultEpisodeMetadataSource: "tmdb",
   defaultRegion: "IT",
+  defaultDisabledBadgeCategories: [],
   region: "IT",
   globalBadges: true,
   rankingBadges: true,
@@ -140,6 +143,8 @@ interface StoredDefaults {
   defaultEpisodeMetadataSource?: "tmdb" | "tvdb"
   episodeMetadataSource?: "tmdb" | "tvdb"
   defaultRegion?: string
+  disabledBadgeCategories?: string[]
+  defaultDisabledBadgeCategories?: string[]
   region?: string
   autoRotateClean?: boolean
 }
@@ -185,6 +190,7 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     defaultRibbonSide: d.defaultRibbonSide ?? d.ribbonSide ?? "left",
     defaultEpisodeMetadataSource: d.defaultEpisodeMetadataSource ?? d.episodeMetadataSource ?? "tmdb",
     defaultRegion: normalizeRegion(d.defaultRegion ?? d.region),
+    defaultDisabledBadgeCategories: sanitizeDisabledBadgeCategories(d.defaultDisabledBadgeCategories ?? d.disabledBadgeCategories),
     region: normalizeRegion(d.region ?? d.defaultRegion),
     globalBadges: d.globalBadges ?? d.defaultGlobalBadges ?? true,
     rankingBadges: d.rankingBadges ?? d.defaultRankingBadges ?? true,
@@ -237,6 +243,7 @@ function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
     ribbonSide: d.defaultRibbonSide,
     episodeMetadataSource: d.defaultEpisodeMetadataSource,
     region: d.defaultRegion,
+    disabledBadgeCategories: d.defaultDisabledBadgeCategories,
   }
 }
 

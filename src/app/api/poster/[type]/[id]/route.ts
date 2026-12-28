@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server"
 import sharp from "sharp"
 import { initSharp } from "@/lib/sharp-config"
-import { getImages, getDetails, getExternalIds, getKeywords, resolveRequestApiKey, type TMDBImage, type TMDBCompany } from "@/lib/tmdb"
+import { getImages, getDetails, getExternalIds, getKeywords, resolveRequestApiKey, extractBadgeReleaseDates, type TMDBImage, type TMDBCompany, type TMDBDetails } from "@/lib/tmdb"
 import { getJWRankings } from "@/lib/justwatch"
 import { getById } from "@/lib/store"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
@@ -15,7 +15,7 @@ import { createT } from "@/lib/i18n"
 import type { EnrichedAnimeItem } from "@/lib/validation"
 import { fetchMDBList, type MDBListEntry } from "@/lib/mdblist"
 import { fetchAggregatedRating, calculateAverageRating } from "@/lib/ratings"
-import { isImdbTop250 } from "@/lib/imdb-top250"
+import { isImdbTop250, getImdbTop250Rank } from "@/lib/imdb-top250"
 import { getEffectiveRotationState, tryRotatePoster } from "@/lib/poster-rotation"
 import { getTMDBSessionCache, setTMDBSessionCache } from "@/lib/tmdb-session-cache"
 import { mappingVersionParam } from "@/lib/stremio-poster-url"
@@ -339,6 +339,30 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   let tmdbNetworksDetailed: { name: string; logoPath: string | null }[] = []
   let productionCompaniesDetailed: { name: string; logoPath: string | null }[] = []
   let imdbId: string | null = null
+  let badgeMeta: {
+    voteCount: number | null
+    movieStatus: string | null
+    nextEpisode: { airDate: string | null; seasonNumber: number | null; episodeNumber: number | null; episodeType: string | null } | null
+    episodeCount: number | null
+    runtimeMinutes: number | null
+    genreIds: number[]
+    genreNames: string[]
+    badgeReleaseDates: ReturnType<typeof extractBadgeReleaseDates> | null
+  } = { voteCount: null, movieStatus: null, nextEpisode: null, episodeCount: null, runtimeMinutes: null, genreIds: [], genreNames: [], badgeReleaseDates: null }
+  const captureBadgeMeta = (details: TMDBDetails) => {
+    badgeMeta = {
+      voteCount: details.vote_count ?? null,
+      movieStatus: details.status ?? null,
+      nextEpisode: details.next_episode_to_air
+        ? { airDate: details.next_episode_to_air.air_date ?? null, seasonNumber: details.next_episode_to_air.season_number ?? null, episodeNumber: details.next_episode_to_air.episode_number ?? null, episodeType: details.next_episode_to_air.episode_type ?? null }
+        : null,
+      episodeCount: details.number_of_episodes ?? null,
+      runtimeMinutes: details.runtime ?? details.episode_run_time?.[0] ?? null,
+      genreIds: (details.genres ?? []).map((g) => g.id),
+      genreNames: (details.genres ?? []).map((g) => g.name),
+      badgeReleaseDates: extractBadgeReleaseDates(details),
+    }
+  }
 
   const queryPoster = req.nextUrl.searchParams.get("poster")
   const queryLogo = req.nextUrl.searchParams.get("logo")
@@ -446,6 +470,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
         setTMDBSessionCache(mediaType, tmdbId, { details: det, images, externalIds: ext })
       }
       imdbId = extIds.imdb_id
+      captureBadgeMeta(details)
       // A1: fetch deferito — la media TMDB+IMDb parte subito ma non blocca.
       ratingAbort = imdbId ? new AbortController() : null
       aggregatedRating = imdbId
@@ -630,7 +655,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     const WIKIDATA_TIMEOUT = Number(process.env.WIKIDATA_TIMEOUT) || 2500
     const [
       [originalBuf, logoFetch, backdropFetch, rankingResult, animeRankResult],
-      [wikidataResult, tmdbKeywords, imdbTop250],
+      [wikidataResult, tmdbKeywords, imdbTop250Result],
     ] = await Promise.all([
       // Block A: images + ranking data + quality
       Promise.all([
@@ -703,19 +728,23 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
           ? getKeywords(mediaType, tmdbId, resolveRequestApiKey(req), renderAbort.signal).catch(() => [])
           : Promise.resolve([]),
         (async () => {
-          if (!rankingEnabledEarly) return false
+          if (!rankingEnabledEarly) return { top250: false, rank: null as number | null }
           if (!imdbId) {
             // F6: externalIds già in session cache (ramo non-mappato) → niente rete.
             const extIds = getTMDBSessionCache(mediaType, tmdbId)?.externalIds
               ?? (await getExternalIds(mediaType, tmdbId, resolveRequestApiKey(req), renderAbort.signal).catch(() => null))
             if (extIds?.imdb_id) imdbId = extIds.imdb_id
           }
-          if (!imdbId) return false
-          return isImdbTop250(imdbId)
+          if (!imdbId) return { top250: false, rank: null as number | null }
+          const rank = await getImdbTop250Rank(imdbId)
+          return { top250: rank !== null || await isImdbTop250(imdbId), rank }
         })(),
       ]),
     ])
 
+    const imdbTop250 = imdbTop250Result.top250
+    const imdbRank = imdbTop250Result.rank
+    let ratingScores: Record<string, number> | null = null
     // A1: upgrade del voto con la media TMDB+IMDb, ma con tetto breve: oltre
     // RATING_WAIT_MS si usa il voto TMDB già impostato (niente blocco lungo).
     // Dopo la race, se il fetch è ancora in corso viene abortito (no-op se ha
@@ -728,6 +757,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       })
       const aggregated = await Promise.race([aggregatedRating, ratingTimeout])
       if (ratingTimer) clearTimeout(ratingTimer)
+      ratingScores = aggregated?.sources ?? null
       const avgVote = calculateAverageRating(aggregated, reqRatingSources)
       if (typeof avgVote === "number" && avgVote > 0) voteAverage = avgVote
       ratingAbort?.abort()
@@ -781,6 +811,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
             const details = getTMDBSessionCache(mediaType, tmdbId)?.details
               ?? (await getDetails(mediaType, tmdbId, preferredLang, apiKey, renderAbort.signal).catch(() => null))
             if (!details) return
+            captureBadgeMeta(details)
             if (!releaseDate) releaseDate = details.release_date || null
             if (!firstAirDate) firstAirDate = details.first_air_date || null
             if (!lastAirDate) lastAirDate = details.last_air_date || null
@@ -865,6 +896,17 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
         tvStatus,
         keywords: [...tmdbKeywords],
         imdbTop250: !!imdbTop250,
+        imdbRank,
+        voteCount: badgeMeta.voteCount,
+        movieStatus: badgeMeta.movieStatus,
+        nextEpisode: badgeMeta.nextEpisode,
+        episodeCount: badgeMeta.episodeCount,
+        runtimeMinutes: badgeMeta.runtimeMinutes,
+        genreIds: badgeMeta.genreIds,
+        genreNames: badgeMeta.genreNames,
+        releaseDates: badgeMeta.badgeReleaseDates,
+        ratingScores,
+        disabledCategories: sd.disabledBadgeCategories ?? null,
       }
       const badgeComputed = computeTopBadge(badgeInput, t, locale)
       log.info("Debug mode", { mediaType, tmdbId, imdbId, imdbTop250: !!imdbTop250, badge: badgeComputed.badge?.label ?? "null", vote: voteAverage, genre: genreName, quality: manualQuality })
@@ -969,7 +1011,16 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       lastAirDate, seasonCount, originCountries,
       wikidataResult, tmdbKeywords, locale, t,
       qLabel, queryExtra, qNetLogo, networkLogo, sd,
-      accentOverride, imdbTop250,
+      accentOverride, imdbTop250, imdbRank,
+      voteCount: badgeMeta.voteCount,
+      movieStatus: badgeMeta.movieStatus,
+      nextEpisode: badgeMeta.nextEpisode,
+      episodeCount: badgeMeta.episodeCount,
+      runtimeMinutes: badgeMeta.runtimeMinutes,
+      genreIds: badgeMeta.genreIds,
+      genreNames: badgeMeta.genreNames,
+      badgeReleaseDates: badgeMeta.badgeReleaseDates,
+      ratingScores,
       posterSrc: posterPath,
       logoSrc: logoPath,
       backdropSrc: backdropPath,

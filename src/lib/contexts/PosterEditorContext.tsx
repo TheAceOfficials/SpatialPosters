@@ -92,6 +92,8 @@ export interface PosterEditorCtx {
   setDefaultRibbonSide: (v: "left" | "right" | ((prev: "left" | "right") => "left" | "right")) => void
   defaultRegion: string
   setDefaultRegion: (v: string | ((prev: string) => string)) => void
+  defaultDisabledBadgeCategories: string[]
+  setDefaultDisabledBadgeCategories: (v: string[] | ((prev: string[]) => string[])) => void
   loadDefaultsToState: () => void
 
   // ---- Blur ----
@@ -198,7 +200,7 @@ export function PosterEditorProvider({
     defaultBadgeGenre, defaultBadgeYear, defaultBadgeRating, defaultManualQuality, defaultBadgeFormat, defaultRatingSources,
     defaultAutoRotateClean, defaultDisableCleanPosters, defaultLogoFitEnabled, defaultNetworkLogo, defaultRibbonSide,
     episodeMetadataSource, defaultEpisodeMetadataSource,
-    region, defaultRegion,
+    region, defaultRegion, defaultDisabledBadgeCategories,
     loadDefaultsToState, update,
   } = defaults
 
@@ -412,6 +414,11 @@ export function PosterEditorProvider({
       const next = typeof v === "function" ? v(defaultRegion) : v
       update({ defaultRegion: next, region: next })
     }, [defaultRegion, update])
+  const setDefaultDisabledBadgeCategories = useCallback(
+    (v: string[] | ((prev: string[]) => string[])) => {
+      const next = typeof v === "function" ? v(defaultDisabledBadgeCategories) : v
+      update({ defaultDisabledBadgeCategories: next })
+    }, [defaultDisabledBadgeCategories, update])
 
   const editorCtx = useMemo<PosterEditorCtx>(
     () => ({
@@ -490,8 +497,8 @@ export function PosterEditorProvider({
       setDefaultNetworkLogo,
       defaultRibbonSide,
       setDefaultRibbonSide,
-      defaultRegion,
-      setDefaultRegion,
+      defaultRegion, defaultDisabledBadgeCategories,
+      setDefaultRegion, setDefaultDisabledBadgeCategories,
       loadDefaultsToState,
 
       // Blur
@@ -560,6 +567,7 @@ export function PosterEditorProvider({
       episodeMetadataSource, setEpisodeMetadataSource,
       region, setRegion,
       defaultRegion, setDefaultRegion,
+      defaultDisabledBadgeCategories, setDefaultDisabledBadgeCategories,
 
       // Defaults
       defaultBadgeStyle, setDefaultBadgeStyle,

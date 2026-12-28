@@ -500,7 +500,9 @@ export interface TMDBDetails {
   release_date?: string
   first_air_date?: string
   last_air_date?: string
-  next_episode_to_air?: { air_date: string; episode_number: number; season_number: number } | null
+  next_episode_to_air?: { air_date: string; episode_number: number; season_number: number; episode_type?: string } | null
+  release_dates?: { results?: { iso_3166_1: string; release_dates?: { certification?: string; release_date?: string; type?: number }[] }[] }
+  content_ratings?: { results?: { iso_3166_1: string; rating?: string }[] }
   number_of_seasons?: number
   number_of_episodes?: number
   networks?: { id: number; name: string; logo_path: string | null; origin_country: string }[]
@@ -521,13 +523,53 @@ export interface TMDBDetails {
 }
 
 export async function getDetails(mediaType: "movie" | "tv", id: number, language = "it-IT", apiKey?: string, signal?: AbortSignal): Promise<TMDBDetails> {
-  const data = await tmdbFetch(`/${mediaType}/${id}?language=${language}`, apiKey, signal)
+  // Piggyback release windows / certification on the same call (badge
+  // categories: In Theaters, Just Added, Family Pick, 18+). No extra request.
+  const append = mediaType === "movie" ? "&append_to_response=release_dates" : "&append_to_response=content_ratings"
+  const data = await tmdbFetch(`/${mediaType}/${id}?language=${language}${append}`, apiKey, signal)
   return parseTmdb<TMDBDetails>("details", tmdbDetailsSchema, data)
 }
 
 export async function getFullDetails(mediaType: "movie" | "tv", id: number, language = "it-IT", apiKey?: string, signal?: AbortSignal): Promise<TMDBDetails> {
   const data = await tmdbFetch(`/${mediaType}/${id}?language=${language}&append_to_response=credits,videos,external_ids`, apiKey, signal)
   return parseTmdb<TMDBDetails>("full_details", tmdbDetailsSchema, data)
+}
+
+
+/** Earliest theatrical/digital/home dates + certification (IN, then US). */
+export function extractBadgeReleaseDates(details: TMDBDetails | null | undefined): {
+  theatrical: string | null
+  digital: string | null
+  home: string | null
+  certification: string | null
+} {
+  const out = { theatrical: null as string | null, digital: null as string | null, home: null as string | null, certification: null as string | null }
+  const results = details?.release_dates?.results ?? []
+  const earliest = (types: number[]): string | null => {
+    let best: string | null = null
+    for (const r of results) {
+      for (const d of r.release_dates ?? []) {
+        if (!d.release_date || !types.includes(d.type ?? -1)) continue
+        if (!best || d.release_date < best) best = d.release_date
+      }
+    }
+    return best
+  }
+  out.theatrical = earliest([2, 3])
+  out.digital = earliest([4])
+  out.home = earliest([5, 6])
+  for (const country of ["IN", "US"]) {
+    const hit = results.find((r) => r.iso_3166_1 === country)
+      ?.release_dates?.find((d) => d.certification?.trim())
+    if (hit?.certification) { out.certification = hit.certification.trim(); break }
+  }
+  if (!out.certification) {
+    for (const country of ["IN", "US"]) {
+      const hit = details?.content_ratings?.results?.find((r) => r.iso_3166_1 === country && r.rating?.trim())
+      if (hit?.rating) { out.certification = hit.rating.trim(); break }
+    }
+  }
+  return out
 }
 
 export interface TMDBEpisode {

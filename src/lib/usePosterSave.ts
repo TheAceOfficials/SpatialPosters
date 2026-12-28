@@ -18,7 +18,7 @@ interface PosterSaveDeps {
   setPreviewPoster: (poster: TMDBImage | null) => void
   setPreviewId: (id: string | null) => void
   posters: TMDBImage[]
-  metaInfo: { genres: { id: number; name: string }[]; voteAverage: number; type?: string; status?: string; release_date?: string; first_air_date?: string; last_air_date?: string; number_of_seasons?: number; awards?: string[]; nominations?: string[]; studios?: string[]; director?: string | null; keywords?: string[]; imdb_id?: string | null; networksDetailed?: { name: string; logo_path: string | null; origin_country?: string }[]; productionCompaniesDetailed?: { name: string; logo_path: string | null; origin_country?: string }[] }
+  metaInfo: { genres: { id: number; name: string }[]; voteAverage: number; type?: string; status?: string; release_date?: string; first_air_date?: string; last_air_date?: string; number_of_seasons?: number; awards?: string[]; nominations?: string[]; studios?: string[]; director?: string | null; keywords?: string[]; imdb_id?: string | null; voteCount?: number; runtime?: number | null; next_episode_to_air?: { air_date: string; episode_number: number; season_number: number } | null; number_of_episodes?: number; aggregatedRatings?: { sources?: Record<string, number> } | null; networksDetailed?: { name: string; logo_path: string | null; origin_country?: string }[]; productionCompaniesDetailed?: { name: string; logo_path: string | null; origin_country?: string }[] }
   /** IMDb Top 250 membership for the selected content. */
   imdbTop250?: boolean
   trendRank: number | null
@@ -68,6 +68,7 @@ interface PosterSaveDeps {
   ribbonSide: "left" | "right"
   lang: string
   episodeGroupId?: string | null
+  defaultDisabledBadgeCategories?: string[]
 }
 
 export interface SaveConfigOverrides {
@@ -89,7 +90,7 @@ export function usePosterSave(deps: PosterSaveDeps) {
     defaultBadgeStyle, defaultRankingBadgeStyle,
     blurEnabled, blurIntensity, blurFade, blurDarkness, gradientHeight, setGradientHeight,
     rotationPosters, autoRotateClean, defaultAutoRotateClean, excludedPosters, accentColor, logoDisabled, setLogoDisabled,
-    setLogoScale, setLogoOffsetX, setLogoOffsetY, networkLogo, ribbonSide, lang, episodeGroupId,
+    setLogoScale, setLogoOffsetX, setLogoOffsetY, networkLogo, ribbonSide, lang, episodeGroupId, defaultDisabledBadgeCategories,
   } = deps
 
   const selectPoster = useCallback(async (image: TMDBImage) => {
@@ -190,13 +191,27 @@ export function usePosterSave(deps: PosterSaveDeps) {
       tvType: selected.media_type === "tv" ? metaInfo.type : null,
       tvStatus: selected.media_type === "tv" ? metaInfo.status : null,
       imdbTop250: !!imdbTop250,
+      keywords: metaInfo.keywords ?? [],
+      voteCount: metaInfo.voteCount ?? null,
+      movieStatus: selected.media_type === "movie" ? metaInfo.status : null,
+      nextEpisode: metaInfo.next_episode_to_air
+        ? { airDate: metaInfo.next_episode_to_air.air_date, seasonNumber: metaInfo.next_episode_to_air.season_number, episodeNumber: metaInfo.next_episode_to_air.episode_number }
+        : null,
+      episodeCount: metaInfo.number_of_episodes ?? null,
+      runtimeMinutes: metaInfo.runtime ?? null,
+      genreIds: (metaInfo.genres ?? []).map((g) => g.id),
+      genreNames: (metaInfo.genres ?? []).map((g) => g.name),
+      ratingScores: metaInfo.aggregatedRatings?.sources ?? null,
+      disabledCategories: defaultDisabledBadgeCategories ?? null,
     }
     const computed = computeTopBadge(badgeInput, t, lang)
     const isUpcomingReleaseBadge = !!computed.upcomingRelease && computed.badge?.type === "extra" && computed.badge.label === computed.upcomingRelease
     // Come "In uscita", anche "Nuova stagione" è time-bound: non va congelato
     // nel mapping salvato (resterebbe per sempre), quindi è escluso da badgeExtra.
     const isNewSeasonBadge = !!computed.newSeason && computed.badge?.type === "extra" && computed.badge.label === computed.newSeason
-    const badgeExtra = computed.badge?.type === "extra" && !isUpcomingReleaseBadge && !isNewSeasonBadge ? computed.badge.label : undefined
+    const TIME_BOUND_LABELS = [t("badge.comingSoon"), t("badge.inTheaters"), t("badge.justAdded"), t("badge.weekly"), t("badge.newEpisode"), t("badge.newMovie"), t("badge.newAnime"), t("badge.newSeries")]
+    const isTimeBoundBadge = computed.badge?.type === "extra" && (TIME_BOUND_LABELS.includes(computed.badge.label) || /^(New Ep|S\d+) · /.test(computed.badge.label))
+    const badgeExtra = computed.badge?.type === "extra" && !isUpcomingReleaseBadge && !isNewSeasonBadge && !isTimeBoundBadge ? computed.badge.label : undefined
     const badgeRank = (!badgeExtra && rankingBadges) ? (computed.badge?.type === "rank" ? computed.badge.rank : trendRank || undefined) : undefined
     const badgeLabel = (!badgeExtra && animeRankData) ? t("badge.anime") : (!badgeExtra && computed.badge?.type === "rank") ? (computed.badge.rankLabel || t(selected.media_type === "tv" ? "badge.series" : "badge.movie")) : undefined
     const isClean = posterToSave.iso_639_1 === null
