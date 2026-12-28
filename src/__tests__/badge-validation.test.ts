@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { computeBadge, computeAbsoluteCinema, getAllBadgeOptions } from "@/lib/badge-priority"
+import { computeBadge, computeAbsoluteCinema, getAllBadgeOptions, matchBadgeOptionValue } from "@/lib/badge-priority"
 import { computeTopBadge, getNewSeasonLabel, isKDramaOrigin } from "@/lib/poster-badge"
 import { getUpcomingReleaseLabel } from "@/lib/release-badge"
 import { mappingSchema } from "@/lib/validation"
@@ -348,6 +348,53 @@ describe("getAllBadgeOptions (nuovi badge)", () => {
     })
     expect(options).toContain("__badge.newSeason")
     expect(options).toContain("K-Drama")
+  })
+
+  it("dedupes keyed legacy labels against resolved category labels", () => {
+    const en = createT("en")
+    const options = getAllBadgeOptions({
+      upcomingRelease: null, isNewMovie: true, isNewSeries: false,
+      newSeason: "New S2", animeRank: null, trendRank: 3,
+      award: "Oscar Winner", nomination: null, studio: "A24", director: null,
+      subGenre: "Film Noir", isKDrama: false, imdbTop250: true, extra: null,
+      mediaType: "movie", voteAverage: 8.5, tvType: null, tvStatus: null,
+      categoryLabels: ["Absolute Cinema", "New movie", "New S2", "Oscar Winner", "Film Noir", "A24", "True Story"],
+    }, en)
+    const displays = options.map((o) => (o.startsWith("__") ? en(o.slice(2)) : o))
+    expect(new Set(displays).size).toBe(displays.length)
+    expect(displays.filter((d) => d === "Absolute Cinema")).toHaveLength(1)
+    expect(options).toContain("__badge.absoluteCinema")
+    expect(options).not.toContain("Absolute Cinema")
+    // New-season category appears once (keyed generic, not also "New S2")
+    expect(options).toContain("__badge.newSeason")
+    expect(options).not.toContain("New S2")
+    expect(displays).toContain("True Story")
+  })
+
+  it("dedupes TV status categories against resolved labels", () => {
+    const en = createT("en")
+    const options = getAllBadgeOptions({
+      upcomingRelease: null, isNewMovie: false, isNewSeries: false,
+      newSeason: null, animeRank: null, trendRank: null,
+      award: null, nomination: null, studio: null, director: null,
+      subGenre: null, isKDrama: false, imdbTop250: false, extra: null,
+      mediaType: "tv", voteAverage: 8, tvType: "Miniseries", tvStatus: "Ended",
+      seasonCount: 1,
+      categoryLabels: ["Miniseries", "Binge-Worthy", "Ended", "Only 8 Eps"],
+    }, en)
+    const displays = options.map((o) => (o.startsWith("__") ? en(o.slice(2)) : o))
+    expect(new Set(displays).size).toBe(displays.length)
+    expect(displays).toContain("Only 8 Eps")
+  })
+
+  it("matchBadgeOptionValue maps saved plain label onto keyed option", () => {
+    const en = createT("en")
+    const options = ["__badge.absoluteCinema", "Film Noir"]
+    expect(matchBadgeOptionValue(options, "Absolute Cinema", en)).toBe("__badge.absoluteCinema")
+    expect(matchBadgeOptionValue(options, "__badge.absoluteCinema", en)).toBe("__badge.absoluteCinema")
+    expect(matchBadgeOptionValue(options, "Film Noir", en)).toBe("Film Noir")
+    expect(matchBadgeOptionValue(options, "Custom thing", en)).toBeNull()
+    expect(matchBadgeOptionValue(options, null, en)).toBeNull()
   })
 })
 

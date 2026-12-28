@@ -1,4 +1,4 @@
-import { BADGE_KEY_PREFIX } from "./i18n"
+import { BADGE_KEY_PREFIX, isPrefixedKey, badgeKey } from "./i18n"
 import { isBadgeCategoryDisabled } from "./badge-categories"
 
 export interface BadgeResult {
@@ -184,39 +184,76 @@ export function getAllBadgeOptions(params: {
   seasonCount?: number | null
   /** Additional pre-formatted category labels (new categories). */
   categoryLabels?: readonly (string | null | undefined)[]
-}): string[] {
-  const options = new Set<string>()
-  if (params.upcomingRelease) options.add(params.upcomingRelease)
-  if (params.isNewMovie) options.add(keyed("badge.newMovie"))
-  if (params.isNewAnime) options.add(keyed("badge.newAnime"))
-  if (params.isNewSeries) options.add(keyed("badge.newSeries"))
-  if (params.newSeason) options.add(keyed("badge.newSeason"))
-  if (params.trendRank) options.add(keyed(params.mediaType === "movie" ? "badge.movie" : "badge.series"))
-  if (params.animeRank) options.add(keyed("badge.anime"))
-  if (params.award) options.add(params.award)
-  if (params.mediaType === "movie" && params.imdbTop250) options.add(keyed("badge.absoluteCinema"))
-  if (params.nomination) options.add(params.nomination)
-  if (params.subGenre) options.add(params.subGenre)
-  if (params.isKDrama) options.add("K-Drama")
-  if (params.director) options.add(params.director)
-  if (params.studio) options.add(params.studio)
+}, _t?: T): string[] {
+  const t = _t || _idT
+  // Dedupe by resolved display label: legacy entries are i18n keys
+  // ("__badge.absoluteCinema") while categoryLabels are already-resolved
+  // plain labels ("Absolute Cinema"), so a plain Set kept both and the
+  // picker showed the same category twice. First entry wins, which keeps
+  // the keyed (locale-aware) variant.
+  const seen = new Set<string>()
+  const options: string[] = []
+  const displayOf = (v: string) => (isPrefixedKey(v) ? t(badgeKey(v)) : v)
+  const add = (v: string | null | undefined, identity?: string) => {
+    if (!v) return
+    const id = identity ?? displayOf(v).trim().toLowerCase()
+    if (seen.has(id)) return
+    seen.add(id)
+    options.push(v)
+  }
+  add(params.upcomingRelease)
+  if (params.isNewMovie) add(keyed("badge.newMovie"))
+  if (params.isNewAnime) add(keyed("badge.newAnime"))
+  if (params.isNewSeries) add(keyed("badge.newSeries"))
+  // The pre-formatted new-season label ("New S2") is the same category as
+  // the keyed generic label ("New season") — one identity for both.
+  if (params.newSeason) add(keyed("badge.newSeason"), "cat:newSeason")
+  if (params.trendRank) add(keyed(params.mediaType === "movie" ? "badge.movie" : "badge.series"))
+  if (params.animeRank) add(keyed("badge.anime"))
+  add(params.award)
+  if (params.mediaType === "movie" && params.imdbTop250) add(keyed("badge.absoluteCinema"))
+  add(params.nomination)
+  add(params.subGenre)
+  if (params.isKDrama) add("K-Drama")
+  add(params.director)
+  add(params.studio)
   for (const label of params.categoryLabels ?? []) {
-    if (label) options.add(label)
+    if (label && params.newSeason && label === params.newSeason) add(label, "cat:newSeason")
+    else add(label)
   }
   if (params.mediaType === "tv") {
     const tLower = (params.tvType || "").toLowerCase()
     const sLower = (params.tvStatus || "").toLowerCase()
     const isEnded = sLower === "ended" || sLower === "canceled" || sLower === "cancelled" || sLower === "fine" || sLower === "concluso"
     const isSeason1 = typeof params.seasonCount === "number" ? params.seasonCount <= 1 : (params.isNewSeries || params.isNewAnime)
-    if (tLower === "miniseries" || tLower === "miniserie" || tLower.includes("limited")) options.add(keyed("badge.miniseries"))
-    if ((sLower === "returning series" || sLower === "in corso") && !isSeason1) options.add(keyed("badge.returning"))
+    if (tLower === "miniseries" || tLower === "miniserie" || tLower.includes("limited")) add(keyed("badge.miniseries"))
+    if ((sLower === "returning series" || sLower === "in corso") && !isSeason1) add(keyed("badge.returning"))
     if (isEnded) {
-      options.add(keyed("badge.bingeWorthy"))
-      options.add(keyed("badge.seriesEnded"))
+      add(keyed("badge.bingeWorthy"))
+      add(keyed("badge.seriesEnded"))
     } else {
-      options.add(keyed("badge.newEpisode"))
+      add(keyed("badge.newEpisode"))
     }
   }
-  options.delete("")
-  return [...options]
+  return options
+}
+
+/**
+ * Map a saved custom badge value onto the picker option that represents it.
+ * Saved values may be plain resolved labels ("Absolute Cinema") while the
+ * deduped option is the keyed variant ("__badge.absoluteCinema"); without
+ * this the select value matches no option (or a duplicate plain option had
+ * to be appended). Returns the matching option value, or null.
+ */
+export function matchBadgeOptionValue(
+  options: readonly string[],
+  saved: string | null | undefined,
+  _t?: T,
+): string | null {
+  if (!saved) return null
+  if (options.includes(saved)) return saved
+  const t = _t || _idT
+  const displayOf = (v: string) => (isPrefixedKey(v) ? t(badgeKey(v)) : v).trim().toLowerCase()
+  const target = displayOf(saved)
+  return options.find((o) => displayOf(o) === target) ?? null
 }

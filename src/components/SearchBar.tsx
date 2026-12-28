@@ -6,6 +6,8 @@ import { Search, ArrowRight, AlertCircle, Film, Tv, Star, Clock, X } from "lucid
 import { BladeSpinner } from "@/components/ui/BladeSpinner"
 import { http } from "@/lib/http"
 import type { SearchResult } from "@/lib/types"
+import { usePSelector } from "@/lib/context"
+import { resolvePosterPreviewSrc } from "@/lib/poster-preview"
 
 interface Props {
   tmdbKey: string
@@ -37,6 +39,7 @@ export function SearchBar({
   onRemoveRecentSearch,
 }: Props) {
   const { t, lang } = useT()
+  const mappingsMap = usePSelector((v) => v.mappingsMap)
   const [text, setText] = useState(value || "")
   const [focused, setFocused] = useState(false)
   const [liveResults, setLiveResults] = useState<SearchResult[]>([])
@@ -218,9 +221,15 @@ export function SearchBar({
                 const title = item.title || item.name || "Untitled"
                 const date = item.release_date || item.first_air_date
                 const year = date ? date.slice(0, 4) : null
-                const posterUrl = item.poster_path
-                  ? `https://image.tmdb.org/t/p/w92${item.poster_path}`
-                  : null
+                // Saved/mapped titles preview the user's set poster, not TMDB's
+                const posterUrl = resolvePosterPreviewSrc({
+                  mapping: mappingsMap.get(`${item.media_type}:${item.id}`),
+                  mediaType: item.media_type,
+                  id: item.id,
+                  posterPath: item.poster_path,
+                  tmdbKey,
+                  tmdbSize: "w92",
+                })
 
                 return (
                   <button
