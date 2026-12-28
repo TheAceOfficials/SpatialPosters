@@ -1,6 +1,6 @@
 import sharp from "sharp"
 import { cacheGet, cacheSet } from "./cache"
-import { GENRE_FALLBACK, cinematicVignetteSVG } from "./badges"
+import { GENRE_FALLBACK, cinematicVignetteSVG, topFadeGradientSVG } from "./badges"
 import { FONT_FILES } from "./fonts"
 import { applyBlur } from "./blur"
 import {
@@ -127,6 +127,15 @@ async function getVignette(): Promise<Buffer> {
     _vignettePromise = sharp(Buffer.from(cinematicVignetteSVG(STD_W, STD_H))).png().toBuffer()
   }
   return _vignettePromise
+}
+
+// ---- Top fade cache (constant, render once; only used behind trend tab) ----
+let _topFadePromise: Promise<Buffer> | null = null
+async function getTopFade(): Promise<Buffer> {
+  if (!_topFadePromise) {
+    _topFadePromise = sharp(Buffer.from(topFadeGradientSVG(STD_W, STD_H).svg)).png().toBuffer()
+  }
+  return _topFadePromise
 }
 
 // ---------------------------------------------------------------------------
@@ -718,6 +727,16 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     // network/qualità qui sotto (shrink dei laterali).
   }
   if (finalRankBadge && finalRankLeft !== null) {
+    // Slight top fade behind the top-center trend tab only (default/colored
+    // rank badge, centered at the top edge): gives the tab a soft depth /
+    // parallax feel like the btttr reference. Posters without a trend tab
+    // (clean posters, bar/pill/netflix, extra badges) get no overlay.
+    const isTrendTab = topBadge?.type === "rank"
+      && !forcePill
+      && (effectiveRankingStyle === "default" || effectiveRankingStyle === "colored")
+    if (isTrendTab) {
+      composites.push({ input: await getTopFade(), top: 0, left: 0 })
+    }
     composites.push({
       input: finalRankBadge.png,
       top: finalRankTop,

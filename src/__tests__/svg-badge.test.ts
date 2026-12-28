@@ -2,6 +2,7 @@ import sharp from "sharp"
 import { describe, expect, it } from "vitest"
 import { buildGenrePillSvg, buildGenreTextSvg, buildRankingDefaultSvg, buildExtraDefaultSvg } from "@/lib/badge-svg-shared"
 import { buildGenreBadgeSVG, buildRankingBadgeSVG, buildExtraBadgeSVG, buildNetflixRankBadgeSVG, muteTrendAccent } from "@/lib/svg-badge"
+import { topFadeGradientSVG } from "@/lib/badges"
 
 async function alphaBounds(png: Buffer) {
   const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
@@ -352,6 +353,18 @@ describe("muteTrendAccent", () => {
   it("falls back to steel blue without a usable accent", () => {
     expect(muteTrendAccent(undefined)).toBe("#4f83ad")
     expect(muteTrendAccent("#555555")).toBe("#4f83ad")
+  })
+})
+
+describe("topFadeGradientSVG", () => {
+  it("is a slight smooth top fade: ~21% height, max 0.24 opacity, no hard edge", () => {
+    const { svg, height } = topFadeGradientSVG(500, 750)
+    expect(height).toBe(158)
+    expect(svg).toContain('width="500"')
+    expect(svg).toContain('stop-opacity="0.24"')
+    expect(svg).toContain('offset="35%"')
+    expect(svg).toContain('offset="65%"')
+    expect(svg).toContain('offset="100%" stop-color="#000000" stop-opacity="0"')
   })
 })
 
