@@ -39,6 +39,8 @@ export interface ServerDefaults {
   homeDisabledCatalogIds?: string[]
   catalogOrder?: string[]
   catalogRenames?: Record<string, string>
+  /** Automatic badge category IDs switched off in Settings. */
+  disabledBadgeCategories?: string[]
 }
 
 const FILE = path.join(DATA_DIR, "defaults.json")

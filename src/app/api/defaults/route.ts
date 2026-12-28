@@ -10,6 +10,7 @@ import { z } from "zod"
 import { BADGE_STYLES, RANKING_BADGE_STYLES } from "@/lib/badge-styles"
 import { readJsonBody, BodyTooLargeError, DEFAULT_MAX_BODY_BYTES } from "@/lib/read-body"
 import { envWithFallback } from "@/lib/env-compat"
+import { sanitizeDisabledBadgeCategories } from "@/lib/badge-categories"
 
 export const dynamic = "force-dynamic"
 
@@ -51,6 +52,8 @@ const defaultsSchema = z.object({
   homeDisabledCatalogIds: z.array(z.string().max(80)).optional(),
   catalogOrder: z.array(z.string().max(80)).optional(),
   catalogRenames: z.record(z.string().max(80), z.string().max(100)).optional(),
+  disabledBadgeCategories: z.array(z.string().max(64)).max(64).optional()
+    .transform((v) => sanitizeDisabledBadgeCategories(v)),
 })
 
 export async function GET(req: NextRequest) {

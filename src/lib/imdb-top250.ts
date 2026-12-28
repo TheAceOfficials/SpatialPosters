@@ -108,3 +108,20 @@ export async function isImdbTop250(imdbId: string | null | undefined): Promise<b
     return IMDB_TOP_250_IDS.has(imdbId)
   }
 }
+
+/**
+ * Exact Top 250 rank (1..250) from the ordered ID list, or null.
+ * The static dataset is rank-ordered; the live chart scrape preserves
+ * chart order. Ranks beyond 250 (scrape noise) are rejected.
+ */
+export async function getImdbTop250Rank(imdbId: string | null | undefined): Promise<number | null> {
+  if (!imdbId || !/^tt\d{7,8}$/.test(imdbId)) return null
+  try {
+    const ids = await getTop250Ids()
+    const idx = [...ids].indexOf(imdbId)
+    return idx >= 0 && idx < 250 ? idx + 1 : null
+  } catch {
+    const idx = [...IMDB_TOP_250_IDS].indexOf(imdbId)
+    return idx >= 0 && idx < 250 ? idx + 1 : null
+  }
+}
