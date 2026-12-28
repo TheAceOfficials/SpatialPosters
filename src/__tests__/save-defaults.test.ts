@@ -26,7 +26,7 @@ describe("saveDefaultsDetailed", () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it("reports 401 as failure (never success) and sends the PIN cookie", async () => {
-    const fetchMock = vi.fn(async () => new Response("{}", { status: 401 }))
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response("{}", { status: 401 }))
     vi.stubGlobal("fetch", fetchMock)
     vi.stubGlobal("localStorage", { setItem: vi.fn() })
     const result = await saveDefaultsDetailed(
