@@ -389,6 +389,47 @@ export function buildNetflixRankBadgeSVG(rank: number, pw: number, topLight: boo
   return { svg, w: totalW, h: totalHSub }
 }
 
+/**
+ * Muted steel version of the poster accent for the colored trend tab:
+ * desaturate toward grey-blue and cap lightness so white semibold text
+ * always reads on it (btttr-style tab). Falls back to a steel blue when
+ * no usable accent is available.
+ */
+export function muteTrendAccent(hex: string | undefined): string {
+  const fallback = "#4f83ad"
+  if (!hex || hex === "#555555" || !/^#[0-9a-fA-F]{6}$/.test(hex)) return fallback
+  const r = parseInt(hex.slice(1, 3), 16) / 255
+  const g = parseInt(hex.slice(3, 5), 16) / 255
+  const b = parseInt(hex.slice(5, 7), 16) / 255
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const l = (max + min) / 2
+  const d = max - min
+  let h = 0
+  let s = 0
+  if (d > 0) {
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6
+    else if (max === g) h = ((b - r) / d + 2) / 6
+    else h = ((r - g) / d + 4) / 6
+  }
+  const mutedS = Math.min(s * 0.62, 0.45)
+  const mutedL = Math.max(0.34, Math.min(l, 0.46))
+  const hue2rgb = (p: number, q: number, t: number) => {
+    let tt = t
+    if (tt < 0) tt += 1
+    if (tt > 1) tt -= 1
+    if (tt < 1 / 6) return p + (q - p) * 6 * tt
+    if (tt < 1 / 2) return q
+    if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6
+    return p
+  }
+  const q = mutedL < 0.5 ? mutedL * (1 + mutedS) : mutedL + mutedS - mutedL * mutedS
+  const p = 2 * mutedL - q
+  const toHex = (v: number) => Math.round(v * 255).toString(16).padStart(2, "0")
+  return `#${toHex(hue2rgb(p, q, h + 1 / 3))}${toHex(hue2rgb(p, q, h))}${toHex(hue2rgb(p, q, h - 1 / 3))}`
+}
+
 export async function buildRankingBadgeSVG(
   rank: number,
   pw: number,
@@ -403,8 +444,11 @@ export async function buildRankingBadgeSVG(
   const periodText = label || "Oggi"
   const fullText = `#${rank} ${periodText}`
   const maxBadgeW = pw - 20
-  let finalFs = 21 * pw / 380
-  const projectedW = estimateTextWidth(fullText, finalFs) + Math.round(finalFs * 2) + Math.round(finalFs * 0.6) * 2
+  // Top-center tab styles (default/colored) render slightly larger, like
+  // the btttr reference; bar/pill/netflix keep their established size.
+  const isTabStyle = s === "default" || s === "colored"
+  let finalFs = (isTabStyle ? 22.5 : 21) * pw / 380
+  const projectedW = estimateTextWidth(fullText, finalFs) + Math.round(finalFs * 3.1) + Math.round(finalFs * 0.35) * 2
   if (projectedW > maxBadgeW) {
     finalFs = Math.max(maxBadgeW / projectedW * finalFs, 10)
   }
@@ -412,10 +456,11 @@ export async function buildRankingBadgeSVG(
   const fs = Math.round(finalFs)
   const isColored = s === "colored" || s === "colored-pill"
   const isNetflix = s === "netflix"
-  const coloredBg = isColored && accentColor && accentColor !== "#555555" ? accentColor : undefined
-  const bg = coloredBg || (topLight ? "rgba(0,0,0,0.80)" : "rgba(255,255,255,0.80)")
+  const bg = isColored
+    ? muteTrendAccent(accentColor)
+    : (topLight ? "rgba(0,0,0,0.80)" : "rgba(255,255,255,0.80)")
   const fg = isColored
-    ? textColorForBg(accentColor || "")
+    ? "#ffffff"
     : (topLight ? "rgba(255,255,255,0.80)" : "rgba(0,0,0,0.80)")
 
   let result: { svg: string; w: number; h: number }
