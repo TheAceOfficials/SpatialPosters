@@ -7,6 +7,8 @@ export interface SubGenreRule {
   key: string
   keywords: string[]
   labels: Record<string, string>
+  /** Exact keyword match only (anime demographics: avoid substring hits). */
+  exact?: boolean
 }
 
 const SUB_GENRES: SubGenreRule[] = [
@@ -95,6 +97,73 @@ const SUB_GENRES: SubGenreRule[] = [
     keywords: ["space opera", "space western", "intergalactic"],
     labels: { it: "Space Opera", en: "Space Opera", fr: "Space Opera", de: "Space Opera", es: "Space Opera", he: "אופרת חלל" },
   },
+  {
+    key: "superhero",
+    keywords: ["superhero"],
+    labels: { it: "Supereroi", en: "Superhero", fr: "Super-héros", de: "Superhelden", es: "Superhéroes", he: "גיבורי-על" },
+  },
+  {
+    key: "mafia",
+    keywords: ["mafia", "yakuza", "gangster", "organized crime"],
+    labels: { it: "Mafia", en: "Mafia", fr: "Mafia", de: "Mafia", es: "Mafia", he: "מאפיה" },
+  },
+  {
+    key: "spy",
+    keywords: ["spy", "secret agent", "espionage"],
+    labels: { it: "Spionaggio", en: "Spy", fr: "Espionnage", de: "Spionage", es: "Espionaje", he: "ריגול" },
+  },
+  {
+    key: "prison",
+    // "prisoner" excluded: it flagged concentration-camp / POW titles.
+    keywords: ["prison", "penitentiary"],
+    labels: { it: "Prigione", en: "Prison", fr: "Prison", de: "Gefängnis", es: "Cárcel", he: "כלא" },
+  },
+  {
+    key: "courtroom",
+    keywords: ["courtroom", "courtroom drama"],
+    labels: { it: "Tribunale", en: "Courtroom", fr: "Procès", de: "Gerichtssaal", es: "Tribunal", he: "בית משפט" },
+  },
+  {
+    key: "slasher",
+    keywords: ["slasher"],
+    labels: { it: "Slasher", en: "Slasher", fr: "Slasher", de: "Slasher", es: "Slasher", he: "סלאשר" },
+  },
+  {
+    key: "werewolf",
+    keywords: ["werewolf"],
+    labels: { it: "Licantropi", en: "Werewolf", fr: "Loup-garou", de: "Werwolf", es: "Hombres lobo", he: "אדם זאב" },
+  },
+  {
+    key: "bodyhorror",
+    keywords: ["body horror"],
+    labels: { it: "Body Horror", en: "Body Horror", fr: "Body Horror", de: "Body Horror", es: "Body Horror", he: "אימה גופנית" },
+  },
+  // Anime demographics: exact keyword match; eligibility (anime only) is
+  // gated by the caller, never here.
+  {
+    key: "demographic-shounen",
+    exact: true,
+    keywords: ["shounen", "shonen"],
+    labels: { it: "Shounen", en: "Shounen", fr: "Shounen", de: "Shounen", es: "Shounen", he: "שונן" },
+  },
+  {
+    key: "demographic-seinen",
+    exact: true,
+    keywords: ["seinen"],
+    labels: { it: "Seinen", en: "Seinen", fr: "Seinen", de: "Seinen", es: "Seinen", he: "סיינן" },
+  },
+  {
+    key: "demographic-shoujo",
+    exact: true,
+    keywords: ["shoujo", "shojo"],
+    labels: { it: "Shoujo", en: "Shoujo", fr: "Shoujo", de: "Shoujo", es: "Shoujo", he: "שוג'ו" },
+  },
+  {
+    key: "demographic-josei",
+    exact: true,
+    keywords: ["josei"],
+    labels: { it: "Josei", en: "Josei", fr: "Josei", de: "Josei", es: "Josei", he: "ג׳וסי" },
+  },
 ]
 
 function matchKeywordPattern(keyword: string, kwPattern: string): boolean {
@@ -105,16 +174,32 @@ function matchKeywordPattern(keyword: string, kwPattern: string): boolean {
   return regex.test(keyword)
 }
 
-export function getSubGenreLabel(keywords: string[], locale = "it"): string | null {
-  if (!keywords || !keywords.length) return null
-  const normalized = keywords.map((k) => k.toLowerCase().trim())
-  for (const sub of SUB_GENRES) {
-    if (sub.keywords.some((kwPattern) => normalized.some((nk) => matchKeywordPattern(nk, kwPattern)))) {
-      const lang = (locale || "it").slice(0, 2)
-      // it/en/fr/de/es/he hanno tutti i 14 label; ja/ko/pt ripiegano
-      // ancora sull'italiano (bug preesistente, fuori dallo scope qui).
-      return sub.labels[lang] || sub.labels.it
-    }
-  }
-  return null
+export interface SubGenreMatch {
+  key: string
+  label: string
 }
+
+/** Every sub-genre match in rule-priority order. */
+export function getAllSubGenreMatches(keywords: string[], locale = "it"): SubGenreMatch[] {
+  if (!keywords || !keywords.length) return []
+  const normalized = keywords.map((k) => k.toLowerCase().trim())
+  const lang = (locale || "it").slice(0, 2)
+  const out: SubGenreMatch[] = []
+  for (const sub of SUB_GENRES) {
+    const hit = sub.exact
+      ? sub.keywords.some((kw) => normalized.includes(kw))
+      : sub.keywords.some((kwPattern) => normalized.some((nk) => matchKeywordPattern(nk, kwPattern)))
+    if (hit) out.push({ key: sub.key, label: sub.labels[lang] || sub.labels.it || sub.labels.en })
+  }
+  return out
+}
+
+export function getSubGenreMatch(keywords: string[], locale = "it"): SubGenreMatch | null {
+  return getAllSubGenreMatches(keywords, locale)[0] ?? null
+}
+
+export function getSubGenreLabel(keywords: string[], locale = "it"): string | null {
+  return getSubGenreMatch(keywords, locale)?.label ?? null
+}
+
+export const SUBGENRE_KEYS: readonly string[] = SUB_GENRES.map((s) => s.key)

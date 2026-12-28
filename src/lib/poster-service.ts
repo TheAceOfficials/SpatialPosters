@@ -1,6 +1,6 @@
 import sharp from "sharp"
 import { cacheGet, cacheSet } from "./cache"
-import { GENRE_FALLBACK, cinematicVignetteSVG } from "./badges"
+import { GENRE_FALLBACK, cinematicVignetteSVG, topFadeGradientSVG } from "./badges"
 import { FONT_FILES } from "./fonts"
 import { applyBlur } from "./blur"
 import {
@@ -110,6 +110,16 @@ export interface GenerationInput {
   accentOverride: { genreColor: string; rankColor: string } | null
   /** Pre-resolved IMDb Top 250 membership. Falls back gracefully when falsy. */
   imdbTop250?: boolean
+  imdbRank?: number | null
+  voteCount?: number | null
+  movieStatus?: string | null
+  nextEpisode?: { airDate: string | null; seasonNumber?: number | null; episodeNumber?: number | null; episodeType?: string | null } | null
+  episodeCount?: number | null
+  runtimeMinutes?: number | null
+  genreIds?: readonly number[]
+  genreNames?: readonly string[]
+  badgeReleaseDates?: import("./poster-badge").BadgeReleaseDates | null
+  ratingScores?: Record<string, number> | null
   /** Path sorgente del poster (cache image-level). Assente → niente cache. */
   posterSrc?: string | null
   /** Formato di output negoziazione Accept (jpeg | webp | avif). Default: jpeg. */
@@ -127,6 +137,15 @@ async function getVignette(): Promise<Buffer> {
     _vignettePromise = sharp(Buffer.from(cinematicVignetteSVG(STD_W, STD_H))).png().toBuffer()
   }
   return _vignettePromise
+}
+
+// ---- Top fade cache (constant, render once; only used behind trend tab) ----
+let _topFadePromise: Promise<Buffer> | null = null
+async function getTopFade(): Promise<Buffer> {
+  if (!_topFadePromise) {
+    _topFadePromise = sharp(Buffer.from(topFadeGradientSVG(STD_W, STD_H).svg)).png().toBuffer()
+  }
+  return _topFadePromise
 }
 
 // ---------------------------------------------------------------------------
@@ -435,6 +454,8 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     lastAirDate, seasonCount, originCountries,
     wikidataResult, tmdbKeywords, locale, t,
     qLabel, queryExtra, qNetLogo, networkLogo, sd, accentOverride, imdbTop250,
+    imdbRank, voteCount, movieStatus, nextEpisode, episodeCount, runtimeMinutes,
+    genreIds, genreNames, badgeReleaseDates, ratingScores,
     posterSrc, logoSrc, backdropSrc,
   } = input
 
@@ -531,6 +552,17 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     tvStatus,
     keywords: [...tmdbKeywords],
     imdbTop250: !!imdbTop250,
+    imdbRank: imdbRank ?? null,
+    voteCount: voteCount ?? null,
+    movieStatus: movieStatus ?? null,
+    nextEpisode: nextEpisode ?? null,
+    episodeCount: episodeCount ?? null,
+    runtimeMinutes: runtimeMinutes ?? null,
+    genreIds: genreIds ? [...genreIds] : undefined,
+    genreNames: genreNames ? [...genreNames] : undefined,
+    releaseDates: badgeReleaseDates ?? null,
+    ratingScores: ratingScores ?? null,
+    disabledCategories: sd.disabledBadgeCategories ?? null,
   }
   const computed = computeTopBadge(badgeInput, t, locale)
   const studioBadge = computed.studioBadge
@@ -718,6 +750,16 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     // network/qualità qui sotto (shrink dei laterali).
   }
   if (finalRankBadge && finalRankLeft !== null) {
+    // Slight top fade behind the top-center trend tab only (default/colored
+    // rank badge, centered at the top edge): gives the tab a soft depth /
+    // parallax feel like the btttr reference. Posters without a trend tab
+    // (clean posters, bar/pill/netflix, extra badges) get no overlay.
+    const isTrendTab = topBadge?.type === "rank"
+      && !forcePill
+      && (effectiveRankingStyle === "default" || effectiveRankingStyle === "colored")
+    if (isTrendTab) {
+      composites.push({ input: await getTopFade(), top: 0, left: 0 })
+    }
     composites.push({
       input: finalRankBadge.png,
       top: finalRankTop,

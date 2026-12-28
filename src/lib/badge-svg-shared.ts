@@ -287,15 +287,18 @@ export function buildRankingBarSvg(fullText: string, pw: number, fs: number, tex
 }
 
 export function buildRankingDefaultSvg(fullText: string, fs: number, textColor: string, bg: string) {
-  const px = Math.round(fs * 1.15)
-  const pt = Math.round(fs * 0.52)
+  // Top-center trend tab (btttr-style): flush with the poster's top edge,
+  // generous horizontal padding, square top corners, small rounded bottom
+  // corners and a very subtle shadow — reads as a tab hanging from the edge.
+  const px = Math.round(fs * 1.55)
+  const pt = Math.round(fs * 0.58)
   const pb = pt
   const textW = estimateTextWidth(fullText, fs)
   const totalW = textW + px * 2
   const svgH = fs + pt + pb
-  const r = Math.round(fs * 0.65)
-  const shadowBlur = Math.round(fs * 0.6)
-  const shadowOff = Math.round(fs * 0.2)
+  const r = Math.round(fs * 0.42)
+  const shadowBlur = Math.round(fs * 0.35)
+  const shadowOff = Math.round(fs * 0.12)
   const renderW = totalW + shadowBlur * 2
   const renderH = svgH + shadowOff + shadowBlur
   const ox = shadowBlur
@@ -303,9 +306,9 @@ export function buildRankingDefaultSvg(fullText: string, fs: number, textColor: 
   const pathD = `M ${ox},${oy} L ${ox + totalW},${oy} L ${ox + totalW},${oy + svgH - r} A ${r},${r} 0 0,1 ${ox + totalW - r},${oy + svgH} L ${ox + r},${oy + svgH} A ${r},${r} 0 0,1 ${ox},${oy + svgH - r} Z`
   const centerX = ox + totalW / 2
   const centerY = oy + svgH / 2
-  const defs = `<defs><filter id="ds" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-color="rgba(0,0,0,0.6)"/><feDropShadow dx="0" dy="${shadowOff}" stdDeviation="${shadowBlur / 2}" flood-color="rgba(0,0,0,0.35)"/></filter></defs>`
+  const defs = `<defs><filter id="ds" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="${shadowOff}" stdDeviation="${shadowBlur / 2}" flood-color="rgba(0,0,0,0.28)"/></filter></defs>`
   const textEl = `<text x="${centerX}" y="${centerY}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(fullText)}" font-weight="${RANKING_FONT_WEIGHT}" font-size="${fs}" fill="${textColor}"${textFitAttrs(textW)}>${escSvg(fullText)}</text>`
-  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}">${defs}<path d="${pathD}" fill="${bg}" stroke="rgba(255,255,255,0.15)" stroke-width="1" filter="url(#ds)"/>${textEl}</svg>`, w: renderW, h: renderH }
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}">${defs}<path d="${pathD}" fill="${bg}" filter="url(#ds)"/>${textEl}</svg>`, w: renderW, h: renderH }
 }
 
 export function buildRankingPillSvg(fullText: string, fs: number, textColor: string, bg: string) {

@@ -37,6 +37,7 @@ export function saveDefaultsDetailed(p: { selected: SpatialCtx["selected"]; mapp
     defaultRibbonSide: ed.defaultRibbonSide,
     defaultEpisodeMetadataSource: ed.defaultEpisodeMetadataSource,
     region: ed.defaultRegion,
+    disabledBadgeCategories: ed.defaultDisabledBadgeCategories,
     networkLogo: ed.defaultNetworkLogo,
     ribbonSide: ed.defaultRibbonSide,
     episodeMetadataSource: ed.defaultEpisodeMetadataSource,

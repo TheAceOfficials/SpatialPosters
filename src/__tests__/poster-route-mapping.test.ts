@@ -73,6 +73,7 @@ vi.mock("@/lib/tmdb", () => ({
   getExternalIds: vi.fn(async () => ({ imdb_id: null })),
   getKeywords: vi.fn(async () => []),
   resolveRequestApiKey: vi.fn((req: { nextUrl?: { searchParams: URLSearchParams } }) => req.nextUrl?.searchParams.get("api_key") || undefined),
+  extractBadgeReleaseDates: vi.fn(() => ({ theatrical: null, digital: null, home: null, certification: null })),
 }))
 
 vi.mock("@/lib/imdb-resolver", () => ({

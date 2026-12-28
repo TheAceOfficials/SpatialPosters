@@ -300,10 +300,12 @@ describe("computeTopBadge (nuovi badge)", () => {
     expect(c.badge).toEqual({ type: "extra", label: "Nuova stagione" })
   })
 
-  it("computes Binge-Worthy for ended series even with recent last air date", () => {
+  it("computes Ended for freshly ended series, Binge-Worthy for older ones", () => {
     const c = computeTopBadge({ ...baseInput, tvStatus: "Ended", lastAirDate: daysAgo(3), seasonCount: 3 }, t, "it")
     expect(c.newSeason).toBeNull()
-    expect(c.badge).toEqual({ type: "extra", label: "Binge-Worthy" })
+    expect(c.badge).toEqual({ type: "extra", label: "Ended" })
+    const older = computeTopBadge({ ...baseInput, tvStatus: "Ended", lastAirDate: daysAgo(300), seasonCount: 3 }, t, "it")
+    expect(older.badge).toEqual({ type: "extra", label: "Binge-Worthy" })
   })
 
   it("computes Nuovo anime for Season 1 anime premiere", () => {

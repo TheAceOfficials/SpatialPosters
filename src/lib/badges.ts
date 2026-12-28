@@ -32,6 +32,32 @@ export function bottomGradientSVG(pw: number, ph: number, color = "#000000", opa
   return { svg, top, height: gh }
 }
 
+/**
+ * Slight top fade behind the top-center trend tab (btttr-style): a soft
+ * dark gradient from the top edge easing to transparent, so the tab reads
+ * with a little depth/parallax over the artwork. Deliberately subtle —
+ * max ~0.24 opacity at the very top, gone by ~21% of poster height, with
+ * intermediate stops so there is no visible edge. Cheap: one SVG gradient,
+ * no blur pass. Only composited when a trend tab badge is rendered, so
+ * clean posters stay clean.
+ */
+export const TOP_FADE_HEIGHT_PCT = 21
+export function topFadeGradientSVG(pw: number, ph: number): { svg: string; height: number } {
+  const height = Math.round(ph * TOP_FADE_HEIGHT_PCT / 100)
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}" height="${height}">
+  <defs>
+    <linearGradient id="topfade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.24"/>
+      <stop offset="35%" stop-color="#000000" stop-opacity="0.13"/>
+      <stop offset="65%" stop-color="#000000" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="${pw}" height="${height}" fill="url(#topfade)"/>
+</svg>`
+  return { svg, height }
+}
+
 export function cinematicVignetteSVG(pw: number, ph: number): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}" height="${ph}">
   <defs>

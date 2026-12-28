@@ -1,7 +1,8 @@
 import sharp from "sharp"
 import { describe, expect, it } from "vitest"
 import { buildGenrePillSvg, buildGenreTextSvg, buildRankingDefaultSvg, buildExtraDefaultSvg } from "@/lib/badge-svg-shared"
-import { buildGenreBadgeSVG, buildRankingBadgeSVG, buildExtraBadgeSVG, buildNetflixRankBadgeSVG } from "@/lib/svg-badge"
+import { buildGenreBadgeSVG, buildRankingBadgeSVG, buildExtraBadgeSVG, buildNetflixRankBadgeSVG, muteTrendAccent } from "@/lib/svg-badge"
+import { topFadeGradientSVG } from "@/lib/badges"
 
 async function alphaBounds(png: Buffer) {
   const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
@@ -326,6 +327,44 @@ describe("buildRankingDefaultSvg", () => {
   it("locks text to the measured badge width", () => {
     const { svg } = buildRankingDefaultSvg("#1 Oggi", 60, "rgba(255,255,255,0.80)", "rgba(0,0,0,0.80)")
     expect(svg).toContain('lengthAdjust="spacingAndGlyphs"')
+  })
+
+  it("renders a wide top tab with generous padding and small bottom radius", () => {
+    // fs=30 (500px poster): px=47/side, tab height 64, bottom radius 13.
+    const { svg, w, h } = buildRankingDefaultSvg("#3 Anime", 30, "#ffffff", "#4f83ad")
+    expect(w).toBeGreaterThan(240)
+    expect(h).toBeLessThan(85)
+    expect(svg).toContain("A 13,13")
+    expect(svg).not.toContain('stroke="rgba(255,255,255,0.15)"')
+  })
+})
+
+describe("muteTrendAccent", () => {
+  it("mutes a bright accent toward steel blue for white text", () => {
+    const muted = muteTrendAccent("#1da1e0")
+    expect(muted).toMatch(/^#[0-9a-f]{6}$/)
+    expect(muted).not.toBe("#1da1e0")
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(muted.slice(i, i + 2), 16))
+    // Darker and less saturated than the source accent.
+    expect(Math.max(r, g, b)).toBeLessThan(0xe0)
+    expect(b).toBeGreaterThan(r)
+  })
+
+  it("falls back to steel blue without a usable accent", () => {
+    expect(muteTrendAccent(undefined)).toBe("#4f83ad")
+    expect(muteTrendAccent("#555555")).toBe("#4f83ad")
+  })
+})
+
+describe("topFadeGradientSVG", () => {
+  it("is a slight smooth top fade: ~21% height, max 0.24 opacity, no hard edge", () => {
+    const { svg, height } = topFadeGradientSVG(500, 750)
+    expect(height).toBe(158)
+    expect(svg).toContain('width="500"')
+    expect(svg).toContain('stop-opacity="0.24"')
+    expect(svg).toContain('offset="35%"')
+    expect(svg).toContain('offset="65%"')
+    expect(svg).toContain('offset="100%" stop-color="#000000" stop-opacity="0"')
   })
 })
 
