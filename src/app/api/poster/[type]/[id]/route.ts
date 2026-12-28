@@ -5,7 +5,7 @@ import { getImages, getDetails, getExternalIds, getKeywords, resolveRequestApiKe
 import { getJWRankings } from "@/lib/justwatch"
 import { getById } from "@/lib/store"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
-import { getServerDefaults } from "@/lib/server-defaults"
+import { getServerDefaultsReady } from "@/lib/server-defaults"
 import { getRegionDef, normalizeRegion, parseRegion, defaultRegionForLang } from "@/lib/regions"
 import { BEST_FIT_GLOBAL } from "@/lib/best-fit-config"
 import { warmFonts } from "@/lib/svg-badge"
@@ -146,7 +146,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
 
   // 1. Get mapping + server defaults (no network)
   let mapping = await getById(mediaType, tmdbId)
-  const sd = getServerDefaults()
+  const sd = await getServerDefaultsReady()
   const qRegion = parseRegion(req.nextUrl.searchParams.get("region") ?? req.nextUrl.searchParams.get("country"))
   const configRegion = parseRegion(configOverride?.region)
   const langParam = req.nextUrl.searchParams.get("lang") || mapping?.language

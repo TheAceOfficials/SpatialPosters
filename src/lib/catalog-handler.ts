@@ -3,7 +3,7 @@ import { NextRequest } from "next/server"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { cacheGet, cacheSet } from "@/lib/cache"
 import { getTop10 } from "@/lib/flixpatrol"
-import { getServerDefaults } from "@/lib/server-defaults"
+import { getServerDefaults, getServerDefaultsReady } from "@/lib/server-defaults"
 import { POSTER_URL_VERSION } from "@/lib/render-version"
 import { getById } from "@/lib/store"
 import { decodeConfig, type PictoriumUserConfig } from "@/lib/config-token"
@@ -194,7 +194,7 @@ export function resolveCatalogRegion(req: NextRequest, userConfig: Partial<Picto
 }
 
 async function pictoriumPosterUrl(req: NextRequest, type: "movie" | "series", id: number, configParam?: string | null, userParam?: string | null, mdblistKeyParam?: string | null, animeRankParam?: number | null, posterLang = "it", posterRegion?: string | null): Promise<string> {
-  const serverDefaults = getServerDefaults()
+  const serverDefaults = await getServerDefaultsReady()
   const userConfig = configParam ? decodeConfig(configParam) : null
   const defaults = userConfig ? { ...serverDefaults, ...userConfig } : serverDefaults
   const mapping = await getById(type === "series" ? "tv" : "movie", id)
@@ -298,6 +298,9 @@ export async function pictoriumCatalog(
 ): Promise<Response> {
   const rl = await rateLimit(rateLimitKey(req), "catalog")
   if (!rl.ok) return rateLimitResponse(rl.retAfter)
+  // Cold start: saved defaults must be loaded before any poster URL or
+  // cache key in this request is derived from them.
+  await getServerDefaultsReady()
 
   // Alias legacy: gli addon Stremio installati prima del rename usano ID
   // `posterium-*` — vengono normalizzati al canonico `pictorium-*`.
@@ -319,7 +322,7 @@ export async function pictoriumCatalog(
     userConfig = decodeConfig(configParam)
   }
   if (!userConfig) {
-    const serverDefaults = getServerDefaults()
+    const serverDefaults = await getServerDefaultsReady()
     userConfig = {
       disabledCatalogIds: serverDefaults.disabledCatalogIds,
       customCatalogs: serverDefaults.customCatalogs,
@@ -339,7 +342,7 @@ export async function pictoriumCatalog(
   // URL) resterebbe servito fino al refresh schedulato (~24h). Ogni save
   // (mapping/defaults) fa bump dell'epoch.
   const epoch = await getCatalogEpoch()
-  const sdHash = hashFragment(JSON.stringify(getServerDefaults()))
+  const sdHash = hashFragment(JSON.stringify(await getServerDefaultsReady()))
   const freshness = `:e${epoch}:sd${sdHash}`
   // Regione classifiche (JustWatch + FlixPatrol) e lingua titoli: entra in ogni
   // cache key così cataloghi di paesi diversi non si avvelenano a vicenda.
