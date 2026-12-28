@@ -13,7 +13,7 @@ import { getSubGenreLabel } from "@/lib/subgenres"
 import { getUpcomingReleaseLabel } from "@/lib/release-badge"
 import { getNewSeasonLabel, isKDramaOrigin, isAnimeContent, computeTopBadge } from "@/lib/poster-badge"
 import { isPrefixedKey, badgeKey } from "@/lib/i18n"
-import { getAllBadgeOptions } from "@/lib/badge-priority"
+import { getAllBadgeOptions, matchBadgeOptionValue } from "@/lib/badge-priority"
 import { defaultGradientHeightForPoster } from "@/lib/gradient-defaults"
 import { UI_RATING_SOURCES } from "@/lib/ratings"
 import { RatingSourceIcon } from "@/components/RatingSourceIcon"
@@ -44,6 +44,91 @@ export function BadgeControls() {
     autoAccentColor &&
     accentColor.toLowerCase() !== autoAccentColor.toLowerCase()
   )
+
+  // Badge category picker options (deduped by display label). Computed
+  // here so the select value can be normalized onto the deduped option.
+  const badgeOptions = (() => {
+    const twoWeeks = 14 * 24 * 60 * 60 * 1000
+    const relTime = metaInfo.release_date ? new Date(metaInfo.release_date).getTime() : NaN
+    const isNewMovie = selected.media_type === "movie" && Number.isFinite(relTime) ? relTime <= now && (now - relTime) < twoWeeks : false
+
+    const animeRankData = mdblistAnimeList?.find((a) => a.id === selected.id)
+    const animeRank = animeRankData ? animeRankData.rank : null
+    const tvType = selected.media_type === "tv" ? metaInfo.type : null
+    const tvStatus = selected.media_type === "tv" ? metaInfo.status : null
+    const isAnime = isAnimeContent({ animeRank, keywords: metaInfo.keywords, tvType })
+
+    const firstAirTime = metaInfo.first_air_date ? new Date(metaInfo.first_air_date).getTime() : NaN
+    const isFreshSeries = selected.media_type === "tv" && Number.isFinite(firstAirTime) ? firstAirTime <= now && (now - firstAirTime) < twoWeeks : false
+    const isNewAnime = isFreshSeries && isAnime
+    const isNewSeries = isFreshSeries && !isAnime
+
+    const award = metaInfo.awards?.length ? getAwardBadgeLabel(metaInfo.awards, t) : null
+    const nomination = !award && metaInfo.nominations?.length ? getNominationBadgeLabel(metaInfo.nominations, t) : null
+    const studio = metaInfo.studios?.length ? metaInfo.studios[0] : null
+    const isSeason1 = typeof metaInfo.number_of_seasons === "number" ? metaInfo.number_of_seasons <= 1 : (isNewSeries || isNewAnime)
+    const extra = selected.media_type === "tv" ? (tvType?.toLowerCase().includes("miniseries") || tvType?.toLowerCase().includes("miniserie") || tvType?.toLowerCase().includes("limited") ? t("badge.miniseries") : (tvStatus?.toLowerCase() === "returning series" || tvStatus?.toLowerCase() === "in corso") && !isSeason1 ? t("badge.returning") : null) : null
+    const upcomingRelease = getUpcomingReleaseLabel({
+      mediaType: selected.media_type === "tv" ? "tv" : "movie",
+      releaseDate: metaInfo.release_date,
+      firstAirDate: metaInfo.first_air_date,
+      locale: lang,
+      t,
+    })
+    const subGenre = getSubGenreLabel(metaInfo.keywords || [], lang)
+    const newSeason = selected.media_type === "tv" ? getNewSeasonLabel({
+      lastAirDate: metaInfo.last_air_date,
+      firstAirDate: metaInfo.first_air_date,
+      seasonCount: metaInfo.number_of_seasons,
+      tvStatus,
+      t,
+    }) : null
+    const isKDrama = selected.media_type === "tv" && isKDramaOrigin([
+      ...(metaInfo.networksDetailed ?? []),
+      ...(metaInfo.productionCompaniesDetailed ?? []),
+    ].map((c) => c.origin_country).filter((c): c is string => !!c))
+    return getAllBadgeOptions({
+      upcomingRelease, isNewMovie, isNewSeries, isNewAnime, newSeason, animeRank, trendRank: trendRank,
+      award, nomination, studio,
+      director: metaInfo.director || null, subGenre, isKDrama, extra,
+      mediaType: selected.media_type === "tv" ? "tv" : "movie",
+      voteAverage: metaInfo.voteAverage, tvType, tvStatus,
+      seasonCount: metaInfo.number_of_seasons,
+      imdbTop250: !!imdbTop250,
+      categoryLabels: computeTopBadge({
+        mediaType: selected.media_type === "tv" ? "tv" : "movie",
+        releaseDate: metaInfo.release_date ?? null,
+        firstAirDate: metaInfo.first_air_date ?? null,
+        lastAirDate: metaInfo.last_air_date ?? null,
+        seasonCount: metaInfo.number_of_seasons ?? null,
+        episodeCount: metaInfo.number_of_episodes ?? null,
+        originCountries: [...(metaInfo.networksDetailed ?? []), ...(metaInfo.productionCompaniesDetailed ?? [])]
+          .map((c) => c.origin_country).filter((c): c is string => !!c),
+        voteAverage: metaInfo.voteAverage,
+        voteCount: metaInfo.voteCount ?? null,
+        trendRank,
+        animeRank,
+        awards: metaInfo.awards ?? [],
+        nominations: metaInfo.nominations ?? [],
+        studios: metaInfo.studios ?? [],
+        director: metaInfo.director ?? null,
+        keywords: metaInfo.keywords ?? [],
+        tvType, tvStatus,
+        movieStatus: selected.media_type === "movie" ? metaInfo.status : null,
+        imdbTop250: !!imdbTop250,
+        nextEpisode: metaInfo.next_episode_to_air
+          ? { airDate: metaInfo.next_episode_to_air.air_date, seasonNumber: metaInfo.next_episode_to_air.season_number, episodeNumber: metaInfo.next_episode_to_air.episode_number }
+          : null,
+        runtimeMinutes: metaInfo.runtime ?? null,
+        genreIds: (metaInfo.genres ?? []).map((g) => g.id),
+        genreNames: (metaInfo.genres ?? []).map((g) => g.name),
+        ratingScores: metaInfo.aggregatedRatings?.sources ?? null,
+        disabledCategories: ed.defaultDisabledBadgeCategories,
+      }, t, lang).categoryLabels,
+    }, t)
+  })()
+  const customBadgeValue = matchBadgeOptionValue(badgeOptions, ed.customBadge, t) ?? ed.customBadge
+  const savedMissingBadge = ed.customBadge && !matchBadgeOptionValue(badgeOptions, ed.customBadge, t) ? ed.customBadge : null
 
   return (
     <div className="space-y-3.5 text-xs">
@@ -292,7 +377,7 @@ export function BadgeControls() {
             />
           ) : (
             <select
-              value={ed.customBadge ?? "__auto__"}
+              value={customBadgeValue ?? "__auto__"}
               onChange={(e) => {
                 const v = e.target.value
                 if (v === "__custom__") { setEditText(""); setEditingValue("customBadge") }
@@ -302,99 +387,12 @@ export function BadgeControls() {
               className="editor-input w-44 max-w-[55%] min-w-0 text-right px-2 py-1 cursor-pointer truncate font-medium"
             >
               <option value="__auto__">{t("ui.auto")}</option>
-              {(() => {
-                if (!selected) return null
-                const twoWeeks = 14 * 24 * 60 * 60 * 1000
-                const relTime = metaInfo.release_date ? new Date(metaInfo.release_date).getTime() : NaN
-                const isNewMovie = selected.media_type === "movie" && Number.isFinite(relTime) ? relTime <= now && (now - relTime) < twoWeeks : false
-
-                const animeRankData = mdblistAnimeList?.find((a) => a.id === selected.id)
-                const animeRank = animeRankData ? animeRankData.rank : null
-                const tvType = selected.media_type === "tv" ? metaInfo.type : null
-                const tvStatus = selected.media_type === "tv" ? metaInfo.status : null
-                const isAnime = isAnimeContent({ animeRank, keywords: metaInfo.keywords, tvType })
-
-                const firstAirTime = metaInfo.first_air_date ? new Date(metaInfo.first_air_date).getTime() : NaN
-                const isFreshSeries = selected.media_type === "tv" && Number.isFinite(firstAirTime) ? firstAirTime <= now && (now - firstAirTime) < twoWeeks : false
-                const isNewAnime = isFreshSeries && isAnime
-                const isNewSeries = isFreshSeries && !isAnime
-
-                const award = metaInfo.awards?.length ? getAwardBadgeLabel(metaInfo.awards, t) : null
-                const nomination = !award && metaInfo.nominations?.length ? getNominationBadgeLabel(metaInfo.nominations, t) : null
-                const studio = metaInfo.studios?.length ? metaInfo.studios[0] : null
-                const isSeason1 = typeof metaInfo.number_of_seasons === "number" ? metaInfo.number_of_seasons <= 1 : (isNewSeries || isNewAnime)
-                const extra = selected.media_type === "tv" ? (tvType?.toLowerCase().includes("miniseries") || tvType?.toLowerCase().includes("miniserie") || tvType?.toLowerCase().includes("limited") ? t("badge.miniseries") : (tvStatus?.toLowerCase() === "returning series" || tvStatus?.toLowerCase() === "in corso") && !isSeason1 ? t("badge.returning") : null) : null
-                const upcomingRelease = getUpcomingReleaseLabel({
-                  mediaType: selected.media_type === "tv" ? "tv" : "movie",
-                  releaseDate: metaInfo.release_date,
-                  firstAirDate: metaInfo.first_air_date,
-                  locale: lang,
-                  t,
-                })
-                const subGenre = getSubGenreLabel(metaInfo.keywords || [], lang)
-                const newSeason = selected.media_type === "tv" ? getNewSeasonLabel({
-                  lastAirDate: metaInfo.last_air_date,
-                  firstAirDate: metaInfo.first_air_date,
-                  seasonCount: metaInfo.number_of_seasons,
-                  tvStatus,
-                  t,
-                }) : null
-                const isKDrama = selected.media_type === "tv" && isKDramaOrigin([
-                  ...(metaInfo.networksDetailed ?? []),
-                  ...(metaInfo.productionCompaniesDetailed ?? []),
-                ].map((c) => c.origin_country).filter((c): c is string => !!c))
-                const options = getAllBadgeOptions({
-                  upcomingRelease, isNewMovie, isNewSeries, isNewAnime, newSeason, animeRank, trendRank: trendRank,
-                  award, nomination, studio,
-                  director: metaInfo.director || null, subGenre, isKDrama, extra,
-                  mediaType: selected.media_type === "tv" ? "tv" : "movie",
-                  voteAverage: metaInfo.voteAverage, tvType, tvStatus,
-                  seasonCount: metaInfo.number_of_seasons,
-                  imdbTop250: !!imdbTop250,
-                  categoryLabels: computeTopBadge({
-                    mediaType: selected.media_type === "tv" ? "tv" : "movie",
-                    releaseDate: metaInfo.release_date ?? null,
-                    firstAirDate: metaInfo.first_air_date ?? null,
-                    lastAirDate: metaInfo.last_air_date ?? null,
-                    seasonCount: metaInfo.number_of_seasons ?? null,
-                    episodeCount: metaInfo.number_of_episodes ?? null,
-                    originCountries: [...(metaInfo.networksDetailed ?? []), ...(metaInfo.productionCompaniesDetailed ?? [])]
-                      .map((c) => c.origin_country).filter((c): c is string => !!c),
-                    voteAverage: metaInfo.voteAverage,
-                    voteCount: metaInfo.voteCount ?? null,
-                    trendRank,
-                    animeRank,
-                    awards: metaInfo.awards ?? [],
-                    nominations: metaInfo.nominations ?? [],
-                    studios: metaInfo.studios ?? [],
-                    director: metaInfo.director ?? null,
-                    keywords: metaInfo.keywords ?? [],
-                    tvType, tvStatus,
-                    movieStatus: selected.media_type === "movie" ? metaInfo.status : null,
-                    imdbTop250: !!imdbTop250,
-                    nextEpisode: metaInfo.next_episode_to_air
-                      ? { airDate: metaInfo.next_episode_to_air.air_date, seasonNumber: metaInfo.next_episode_to_air.season_number, episodeNumber: metaInfo.next_episode_to_air.episode_number }
-                      : null,
-                    runtimeMinutes: metaInfo.runtime ?? null,
-                    genreIds: (metaInfo.genres ?? []).map((g) => g.id),
-                    genreNames: (metaInfo.genres ?? []).map((g) => g.name),
-                    ratingScores: metaInfo.aggregatedRatings?.sources ?? null,
-                    disabledCategories: ed.defaultDisabledBadgeCategories,
-                  }, t, lang).categoryLabels,
-                })
-                const savedMissing = ed.customBadge && !options.includes(ed.customBadge) ? ed.customBadge : null
-                return (
-                  <>
-                    {options.map((o) => {
-                      const display = isPrefixedKey(o) ? t(badgeKey(o)) : o
-                      return <option key={o} value={o}>{display}</option>
-                    })}
-                    {savedMissing && (
-                      <option value={savedMissing}>{isPrefixedKey(savedMissing) ? t(badgeKey(savedMissing)) : savedMissing}</option>
-                    )}
-                  </>
-                )
-              })()}
+              {badgeOptions.map((o) => (
+                <option key={o} value={o}>{isPrefixedKey(o) ? t(badgeKey(o)) : o}</option>
+              ))}
+              {savedMissingBadge && (
+                <option value={savedMissingBadge}>{isPrefixedKey(savedMissingBadge) ? t(badgeKey(savedMissingBadge)) : savedMissingBadge}</option>
+              )}
               <option value="__custom__">{t("ui.customOption")}</option>
             </select>
           )}
