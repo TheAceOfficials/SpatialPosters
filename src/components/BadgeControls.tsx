@@ -351,6 +351,36 @@ export function BadgeControls() {
                   voteAverage: metaInfo.voteAverage, tvType, tvStatus,
                   seasonCount: metaInfo.number_of_seasons,
                   imdbTop250: !!imdbTop250,
+                  categoryLabels: computeTopBadge({
+                    mediaType: selected.media_type === "tv" ? "tv" : "movie",
+                    releaseDate: metaInfo.release_date ?? null,
+                    firstAirDate: metaInfo.first_air_date ?? null,
+                    lastAirDate: metaInfo.last_air_date ?? null,
+                    seasonCount: metaInfo.number_of_seasons ?? null,
+                    episodeCount: metaInfo.number_of_episodes ?? null,
+                    originCountries: [...(metaInfo.networksDetailed ?? []), ...(metaInfo.productionCompaniesDetailed ?? [])]
+                      .map((c) => c.origin_country).filter((c): c is string => !!c),
+                    voteAverage: metaInfo.voteAverage,
+                    voteCount: metaInfo.voteCount ?? null,
+                    trendRank,
+                    animeRank,
+                    awards: metaInfo.awards ?? [],
+                    nominations: metaInfo.nominations ?? [],
+                    studios: metaInfo.studios ?? [],
+                    director: metaInfo.director ?? null,
+                    keywords: metaInfo.keywords ?? [],
+                    tvType, tvStatus,
+                    movieStatus: selected.media_type === "movie" ? metaInfo.status : null,
+                    imdbTop250: !!imdbTop250,
+                    nextEpisode: metaInfo.next_episode_to_air
+                      ? { airDate: metaInfo.next_episode_to_air.air_date, seasonNumber: metaInfo.next_episode_to_air.season_number, episodeNumber: metaInfo.next_episode_to_air.episode_number }
+                      : null,
+                    runtimeMinutes: metaInfo.runtime ?? null,
+                    genreIds: (metaInfo.genres ?? []).map((g) => g.id),
+                    genreNames: (metaInfo.genres ?? []).map((g) => g.name),
+                    ratingScores: metaInfo.aggregatedRatings?.sources ?? null,
+                    disabledCategories: ed.defaultDisabledBadgeCategories,
+                  }, t, lang).categoryLabels,
                 })
                 const savedMissing = ed.customBadge && !options.includes(ed.customBadge) ? ed.customBadge : null
                 return (

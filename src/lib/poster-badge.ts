@@ -115,12 +115,13 @@ function parseTime(raw?: string | null): number {
 export function formatBadgeDate(raw: string, nowMs: number, locale?: string): string {
   const date = new Date(raw)
   if (!Number.isFinite(date.getTime())) return raw
-  const sameYear = date.getFullYear() === new Date(nowMs).getFullYear()
-  return date.toLocaleDateString(locale || "en-GB", {
-    day: "numeric",
-    month: "short",
-    ...(sameYear ? {} : { year: "2-digit" as const }),
-  })
+  void nowMs
+  // Compact "12 Jan" in every locale: day + short month, no year (these
+  // badges only cover the next ~120 days, so the year is never ambiguous
+  // on a poster and dropping it keeps the tab short).
+  const day = date.getUTCDate()
+  const month = date.toLocaleDateString(locale || "en-GB", { month: "short", timeZone: "UTC" })
+  return `${day} ${month.replace(".", "")}`
 }
 
 const ENDED_STATUSES = new Set([

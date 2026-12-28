@@ -99,10 +99,10 @@ export function badgeCandidates(params: BadgeCandidateParams, _t?: T): Candidate
   push(params.inTheaters, extra("inTheaters", t("badge.inTheaters")))
   push(params.nextEpisodeLabel, extra("nextEpisode", params.nextEpisodeLabel!))
   push(params.returningSeasonLabel, extra("returningSeason", params.returningSeasonLabel!))
+  push(params.justAdded, extra("justAdded", t("badge.justAdded")))
   push(params.isNewMovie, extra("new", t("badge.newMovie")))
   push(params.isNewAnime, extra("new", t("badge.newAnime")))
   push(params.isNewSeries, extra("new", t("badge.newSeries")))
-  push(params.justAdded, extra("justAdded", t("badge.justAdded")))
   push(params.newSeason, extra("newSeason", params.newSeason!))
   push(params.finalSeason, extra("finalSeason", t("badge.finalSeason")))
   push(params.weekly, extra("weekly", t("badge.weekly")))
@@ -138,7 +138,8 @@ export function computeBadge(params: BadgeCandidateParams, _t?: T): BadgeResult 
   const disabled = params.disabledCategories
   for (const c of badgeCandidates(params, _t)) {
     if (c.id !== "extra" && isBadgeCategoryDisabled(c.id, disabled)) continue
-    return c.result
+    const { category: _category, ...result } = c.result
+    return result
   }
   return null
 }

@@ -37,8 +37,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const mdblistHash = mdblistKey ? crypto.createHash("sha1").update(mdblistKey).digest("hex").slice(0, 8) : ""
   const rsrcKey = ratingSources ? ratingSources.slice().sort().join(",") : ""
   const cacheKey = rsrcKey
-    ? `details:v11:${type}:${tmdbId}:${language}:${mdblistHash || "nomk"}:${rsrcKey}`
-    : `details:v11:${type}:${tmdbId}:${language}:${mdblistHash || "nomk"}`
+    ? `details:v12:${type}:${tmdbId}:${language}:${mdblistHash || "nomk"}:${rsrcKey}`
+    : `details:v12:${type}:${tmdbId}:${language}:${mdblistHash || "nomk"}`
   interface Genre { id: number; name: string }
   interface Episode { id: number; name: string; air_date: string | null; episode_number: number; season_number: number }
 
@@ -68,7 +68,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
           return avgVote ?? data.vote_average ?? 0
         })())
       : data.vote_average ?? 0
-    const body = { title: data.title, name: data.name, genres: data.genres || [], voteAverage: rating, voteCount: data.vote_count, type: data.type, status: data.status, release_date: data.release_date, first_air_date: data.first_air_date, last_air_date: data.last_air_date, next_episode_to_air: data.next_episode_to_air, number_of_seasons: data.number_of_seasons, number_of_episodes: data.number_of_episodes, networks: data.networks, production_companies: data.production_companies, imdb_id: extIds.imdb_id, original_language: data.original_language, aggregatedRatings: aggregatedData }
+    const body = { title: data.title, name: data.name, genres: data.genres || [], voteAverage: rating, voteCount: data.vote_count, runtime: data.runtime ?? data.episode_run_time?.[0] ?? null, type: data.type, status: data.status, release_date: data.release_date, first_air_date: data.first_air_date, last_air_date: data.last_air_date, next_episode_to_air: data.next_episode_to_air, number_of_seasons: data.number_of_seasons, number_of_episodes: data.number_of_episodes, networks: data.networks, production_companies: data.production_companies, imdb_id: extIds.imdb_id, original_language: data.original_language, aggregatedRatings: aggregatedData }
     cacheSet(cacheKey, body, ["tmdb", "details"])
     return Response.json(body)
   } catch {
