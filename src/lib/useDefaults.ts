@@ -247,6 +247,58 @@ function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
   }
 }
 
+
+/**
+ * Server defaults are the source of truth across contexts (browser tab,
+ * installed PWA, another device): each context has its own localStorage,
+ * so a stale local copy must never override newer server settings.
+ * Local values only fill fields the server does not have yet (first run,
+ * local-only keys like badgeFormat, offline fallback before fetch).
+ * The local payload also carries `defaultX` duplicates of plain server
+ * keys and buildFromStored prefers those, so mirror every server value
+ * onto its `defaultX` twin or the stale twin would win.
+ */
+const SERVER_TO_DEFAULT_KEY: Record<string, string> = {
+  badgeStyle: "defaultBadgeStyle",
+  rankingBadgeStyle: "defaultRankingBadgeStyle",
+  blurEnabled: "defaultBlurEnabled",
+  blurIntensity: "defaultBlurIntensity",
+  blurFade: "defaultBlurFade",
+  blurDarkness: "defaultBlurDarkness",
+  gradientHeight: "defaultGradientHeight",
+  globalBadges: "defaultGlobalBadges",
+  rankingBadges: "defaultRankingBadges",
+  badgeGenre: "defaultBadgeGenre",
+  badgeYear: "defaultBadgeYear",
+  badgeRating: "defaultBadgeRating",
+  manualQuality: "defaultManualQuality",
+  ratingSources: "defaultRatingSources",
+  autoRotateClean: "defaultAutoRotateClean",
+  disableCleanPosters: "defaultDisableCleanPosters",
+  networkLogo: "defaultNetworkLogo",
+  ribbonSide: "defaultRibbonSide",
+  episodeMetadataSource: "defaultEpisodeMetadataSource",
+  region: "defaultRegion",
+  disabledBadgeCategories: "defaultDisabledBadgeCategories",
+}
+
+export function mergeServerDefaults(
+  serverData: Record<string, unknown>,
+  local: StoredDefaults | null,
+): StoredDefaults {
+  const merged: Record<string, unknown> = { ...(local || {}) }
+  const twinKeys = new Set(Object.values(SERVER_TO_DEFAULT_KEY))
+  for (const [key, value] of Object.entries(serverData)) {
+    if (key === "serverKeys" || value === undefined) continue
+    // A stray `defaultX` in the payload must not undo the plain key's win.
+    if (twinKeys.has(key)) continue
+    merged[key] = value
+    const twin = SERVER_TO_DEFAULT_KEY[key]
+    if (twin) merged[twin] = value
+  }
+  return merged as StoredDefaults
+}
+
 export function useDefaults() {
   // Stato iniziale deterministico (DEFAULTS): la lettura di localStorage è rimandata
   // al mount via useEffect. Durante la SSR `window` non esiste (readStoredDefaults
@@ -265,6 +317,9 @@ export function useDefaults() {
   // Ref di dedup per l'auto-persist: primato durante l'hydration con il payload appena
   // caricato, così il primo run dell'effetto di sync trova payload identico e non scrive.
   const lastPersistRef = useRef<string>("")
+  // True while a local edit is debouncing / its PUT is in flight: a server
+  // re-fetch must not clobber that edit with the pre-edit server state.
+  const pendingSyncRef = useRef(false)
 
   useEffect(() => {
     const stored = readStoredDefaults()
@@ -273,29 +328,42 @@ export function useDefaults() {
     lastPersistRef.current = JSON.stringify(defaultsToPayload(hydratedState))
     setHydrated(true)
 
-    fetch("/api/defaults")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((serverData) => {
-        if (!serverData) return
-        const currentStored = readStoredDefaults()
-        const merged: StoredDefaults = {
-          ...(serverData || {}),
-          ...(currentStored || {}),
-        }
-        if (!currentStored?.episodeMetadataSource && !currentStored?.defaultEpisodeMetadataSource && serverData.episodeMetadataSource) {
-          merged.defaultEpisodeMetadataSource = serverData.episodeMetadataSource
-          merged.episodeMetadataSource = serverData.episodeMetadataSource
-        }
-        if (!currentStored?.ratingSources && !currentStored?.defaultRatingSources && Array.isArray(serverData.ratingSources)) {
-          merged.defaultRatingSources = serverData.ratingSources
-          merged.ratingSources = serverData.ratingSources
-        }
-        const updated = buildFromStored(merged)
-        setState(updated)
-        lastPersistRef.current = JSON.stringify(defaultsToPayload(updated))
-        safeSetItem("badgeDefaults", JSON.stringify(defaultsToPayload(updated)))
-      })
-      .catch(() => {})
+    // Server wins over the local copy: settings saved in another context
+    // (installed PWA vs browser tab — separate localStorage each) show up
+    // here instead of this context's stale values silently winning and
+    // later being PUT back over the newer server settings.
+    let lastFetchAt = 0
+    const fetchServerDefaults = () => {
+      const now = Date.now()
+      if (now - lastFetchAt < 3000) return
+      lastFetchAt = now
+      fetch("/api/defaults")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((serverData) => {
+          if (!serverData || typeof serverData !== "object") return
+          // Empty server object = never saved: merge keeps local values.
+          // A local edit is still syncing: don't revert it with the
+          // pre-edit server state. The next focus re-fetch reconciles.
+          if (pendingSyncRef.current) return
+          const updated = buildFromStored(mergeServerDefaults(serverData, readStoredDefaults()))
+          setState(updated)
+          lastPersistRef.current = JSON.stringify(defaultsToPayload(updated))
+          safeSetItem("badgeDefaults", JSON.stringify(defaultsToPayload(updated)))
+        })
+        .catch(() => {})
+    }
+    fetchServerDefaults()
+
+    // Pick up changes saved in another context when returning to this one.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") fetchServerDefaults()
+    }
+    document.addEventListener("visibilitychange", onVisible)
+    window.addEventListener("focus", fetchServerDefaults)
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible)
+      window.removeEventListener("focus", fetchServerDefaults)
+    }
   }, [])
 
   // Auto-persist: ogni cambio dei default scrive SUBITO su localStorage
@@ -312,6 +380,7 @@ export function useDefaults() {
     // Scrittura immediata e sincrona in localStorage ad ogni cambio
     safeSetItem("badgeDefaults", payloadStr)
 
+    pendingSyncRef.current = true
     const timer = setTimeout(() => {
       fetch("/api/defaults", {
         method: "PUT",
@@ -319,6 +388,7 @@ export function useDefaults() {
         body: payloadStr,
       })
         .then((res) => {
+          pendingSyncRef.current = false
           if (res.ok) return
           // 401 (admin fail-closed), 403 origin, 5xx persist: il client crede di
           // aver salvato (localStorage) ma i default d'istanza restano vecchi —
@@ -330,6 +400,7 @@ export function useDefaults() {
           )
         })
         .catch((error: unknown) => {
+          pendingSyncRef.current = false
           // Se il PUT fallisce (rete, serverless cold start) resetta il ref
           // così un successivo cambio di default riprova invece di considerare "sincronizzato".
           lastPersistRef.current = ""
