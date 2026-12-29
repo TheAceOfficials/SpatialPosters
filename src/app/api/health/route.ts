@@ -11,6 +11,7 @@ import { getServerDefaults } from "@/lib/server-defaults"
 import { getR2Config } from "@/lib/r2-storage"
 import { getImgBBUploadStatus } from "@/lib/imgbb-storage"
 import { isCloudinaryConfigured, getCloudinaryConfig } from "@/lib/cloudinary-storage"
+import { getImageKitUploadStatus } from "@/lib/imagekit-storage"
 import { fanartProjectKey } from "@/lib/fanart"
 
 export const dynamic = "force-dynamic"
@@ -156,6 +157,7 @@ export async function GET(request: Request) {
       cloudName: getCloudinaryConfig()?.cloudName ?? null,
     },
     imgbb: await getImgBBUploadStatus(),
+    imagekit: await getImageKitUploadStatus(),
   }
 
   const tmdbOk = apiKey ? (tmdbTrending.ok && tmdbSearch.ok) : true

@@ -58,6 +58,10 @@ interface HealthData {
     imgbb?: {
       configured: boolean
     }
+    imagekit?: {
+      configured: boolean
+      urlEndpoint: string | null
+    }
     cloudinary?: {
       configured: boolean
       cloudName: string | null
@@ -424,6 +428,11 @@ function StatusContent() {
                     label="Cloudinary Provider"
                     value={data?.storage?.cloudinary?.configured ? `Active (${data.storage.cloudinary.cloudName})` : "Not Configured"}
                     status={data?.storage?.cloudinary?.configured ? "ok" : "neutral"}
+                  />
+                  <StatusMetricRow
+                    label="ImageKit Storage Cache"
+                    value={data?.storage?.imagekit?.configured ? "Active" : "Not Configured"}
+                    status={data?.storage?.imagekit?.configured ? "ok" : "neutral"}
                   />
                   <StatusMetricRow
                     label="ImgBB Free Storage Cache"
