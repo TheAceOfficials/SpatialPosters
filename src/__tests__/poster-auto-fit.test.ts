@@ -281,7 +281,7 @@ describe("selectBestLogoFitPosterPath", () => {
     })
       .composite([{
         input: Buffer.from(`<svg width="500" height="750">
-          <rect x="50" y="420" width="400" height="100" fill="#333355" opacity="0.15"/>
+          <rect x="50" y="340" width="400" height="100" fill="#333355" opacity="0.15"/>
         </svg>`),
         top: 0, left: 0,
       }])
