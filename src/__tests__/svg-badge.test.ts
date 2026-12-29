@@ -295,7 +295,8 @@ describe("buildExtraBadgeSVG", () => {
     const badge = await buildExtraBadgeSVG("Golden Globe", 1000, false, "default", "#555555")
     expect(badge).not.toBeNull()
     expect(badge!.w).toBeGreaterThan(50)
-    expect(badge!.w).toBeLessThan(600)
+    // Wide trend tab (same as ranking): ~613px on a 1000px poster.
+    expect(badge!.w).toBeLessThan(700)
   })
 
   it("renders bar extra badge full-width", async () => {
@@ -372,5 +373,50 @@ describe("buildExtraDefaultSvg", () => {
   it("locks text to the measured badge width", () => {
     const { svg } = buildExtraDefaultSvg("Vincitore Golden Globe", 60, "rgba(0,0,0,0.80)", "rgba(255,255,255,0.80)")
     expect(svg).toContain('lengthAdjust="spacingAndGlyphs"')
+  })
+
+  it("is byte-identical to the ranking tab for the same text/fs/colors", () => {
+    const extra = buildExtraDefaultSvg("In Theaters", 30, "#ffffff", "#a34a4a")
+    const ranking = buildRankingDefaultSvg("In Theaters", 30, "#ffffff", "#a34a4a")
+    expect(extra).toEqual(ranking)
+  })
+})
+
+describe("extra/category tab matches ranking tab", () => {
+  it("same dims and height as a rank tab with the same text length at 500px", async () => {
+    // "#3 Anime" and "In Theaters" differ in length; use equal-length text
+    // via rank label so geometry must match exactly.
+    const rank = await buildRankingBadgeSVG(3, 500, "Anime", false, "colored", "#e50914")
+    const extra = await buildExtraBadgeSVG("#3 Anime", 500, false, "colored", "#e50914")
+    expect(extra!.w).toBe(rank!.w)
+    expect(extra!.h).toBe(rank!.h)
+  })
+
+  it("colored extra tab uses muted accent, not the raw saturated color", async () => {
+    const badge = await buildExtraBadgeSVG("In Theaters", 500, false, "colored", "#e50914")
+    expect(badge).not.toBeNull()
+    // Muted red tab at 500px: fs=30, tab height 64 + shadow pad.
+    expect(badge!.h).toBeGreaterThan(64)
+    expect(badge!.h).toBeLessThan(85)
+    const { data, info } = await sharp(badge!.png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+    // Sample top-center pixel: muted red, far less saturated than #e50914.
+    const i = (2 * info.width + Math.floor(info.width / 2)) * 4
+    const [r, g, b] = [data[i], data[i + 1], data[i + 2]]
+    expect(r).toBeGreaterThan(g)
+    expect(r).toBeLessThan(0xe5)
+    expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(120)
+  })
+
+  it("longest category labels fit a 500px poster", async () => {
+    for (const label of ["Certified Fresh", "New Ep · 12 Jan", "Absolute Cinema"]) {
+      const badge = await buildExtraBadgeSVG(label, 500, false, "colored", "#e50914")
+      expect(badge!.w).toBeLessThanOrEqual(500)
+    }
+  })
+
+  it("default extra tab matches default rank tab height", async () => {
+    const rank = await buildRankingBadgeSVG(3, 500, "Anime", false, "default", "#e50914")
+    const extra = await buildExtraBadgeSVG("In Theaters", 500, false, "default", "#e50914")
+    expect(extra!.h).toBe(rank!.h)
   })
 })
