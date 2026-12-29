@@ -5,9 +5,29 @@ import { envWithFallback } from "@/lib/env-compat"
 import { isR2Configured, getR2Poster, putR2Poster, deleteR2Poster, getR2PublicUrl, checkR2PublicPoster } from "@/lib/r2-storage"
 import { isImgBBConfigured, uploadToImgBB, getImgBBCachedUrl, getImgBBCachedUrlAsync, setImgBBCachedUrlAsync } from "@/lib/imgbb-storage"
 import { isCloudinaryConfigured, uploadToCloudinary, buildCloudinaryPublicId, getCloudinaryCachedUrl, getCloudinaryCachedUrlAsync, setCloudinaryCachedUrlAsync } from "@/lib/cloudinary-storage"
+import { isImageKitConfigured, uploadToImageKit, getImageKitCachedUrl, getImageKitCachedUrlAsync, setImageKitCachedUrlAsync } from "@/lib/imagekit-storage"
 import { hashKey } from "@/lib/poster-render-helpers"
 
 const log = createLogger("poster-cache")
+
+export type ExternalStorageProvider = "imagekit" | "cloudinary" | "imgbb"
+
+/**
+ * External poster storage priority: ImageKit first when configured (free
+ * tier has no upload rate limit, unlike ImgBB), then Cloudinary, then
+ * ImgBB as fallback. R2 stays a parallel write/read path as before.
+ */
+export function externalStorageProviderOrder(configured: {
+  imagekit: boolean
+  cloudinary: boolean
+  imgbb: boolean
+}): ExternalStorageProvider[] {
+  const order: ExternalStorageProvider[] = []
+  if (configured.imagekit) order.push("imagekit")
+  if (configured.cloudinary) order.push("cloudinary")
+  if (configured.imgbb) order.push("imgbb")
+  return order
+}
 
 export const POSTER_REFRESH_PARAM = "__poster_refresh"
 
@@ -240,11 +260,20 @@ export async function readCachedPosterAsync(
   // 1. Check L1 in-memory cache
   const local = readCachedPoster(cacheKey)
   if (local.payload) {
-    const memoryImgbbUrl = getCloudinaryCachedUrl(cacheKey) || getImgBBCachedUrl(cacheKey)
+    const memoryImgbbUrl = getImageKitCachedUrl(cacheKey) || getCloudinaryCachedUrl(cacheKey) || getImgBBCachedUrl(cacheKey)
     return { ...local, imgbbUrl: memoryImgbbUrl }
   }
 
-  // 2. Check Cloudinary storage cache (persistent URL)
+  // 2. Check ImageKit storage cache (persistent URL, first priority)
+  if (isImageKitConfigured()) {
+    const ikUrl = await getImageKitCachedUrlAsync(cacheKey)
+    if (ikUrl) {
+      log.debug("ImageKit poster cache hit (URL ready)", { cacheKey, imagekitUrl: ikUrl })
+      return { payload: null, imgbbUrl: ikUrl, stale: false }
+    }
+  }
+
+  // 3. Check Cloudinary storage cache (persistent URL)
   if (isCloudinaryConfigured()) {
     const cUrl = await getCloudinaryCachedUrlAsync(cacheKey)
     if (cUrl) {
@@ -253,7 +282,7 @@ export async function readCachedPosterAsync(
     }
   }
 
-  // 3. Check ImgBB free image storage cache (persistent URL from KV / RAM)
+  // 4. Check ImgBB free image storage cache (persistent URL from KV / RAM)
   if (isImgBBConfigured()) {
     const imgbbUrl = await getImgBBCachedUrlAsync(cacheKey)
     if (imgbbUrl) {
@@ -262,7 +291,7 @@ export async function readCachedPosterAsync(
     }
   }
 
-  // 3. Check Cloudflare R2 storage cache
+  // 5. Check Cloudflare R2 storage cache
   if (isR2Configured()) {
     const r2Key = makeR2ObjectKey(cacheKey, format)
     // Con public domain configurato: HEAD leggero e redirect cacheabile
@@ -321,101 +350,91 @@ export function writeCachedPoster(
   cacheSet(cacheKey, payload.buffer, tags, ttl)
   cacheSet(`${cacheKey}:headers`, { etag: payload.etag }, tags, ttl)
 
-  if (!skipExternal && isCloudinaryConfigured()) {
-    let publicId: string | undefined
-    let mediaType: "movie" | "tv" | undefined
-    let tmdbId: number | undefined
-
-    if (mappingTag?.startsWith("poster:")) {
-      const parts = mappingTag.split(":")
-      if (parts.length === 3) {
-        mediaType = parts[1] as "movie" | "tv"
-        tmdbId = parseInt(parts[2], 10)
-        if (Number.isFinite(tmdbId)) {
-          publicId = buildCloudinaryPublicId(mediaType, tmdbId)
+  if (!skipExternal) {
+    const providers = externalStorageProviderOrder({
+      imagekit: isImageKitConfigured(),
+      cloudinary: isCloudinaryConfigured(),
+      imgbb: isImgBBConfigured(),
+    })
+    if (providers.length > 0) {
+      let mediaType: "movie" | "tv" | undefined
+      let tmdbId: number | undefined
+      if (mappingTag?.startsWith("poster:")) {
+        const parts = mappingTag.split(":")
+        if (parts.length === 3) {
+          mediaType = parts[1] as "movie" | "tv"
+          tmdbId = parseInt(parts[2], 10)
+          if (!Number.isFinite(tmdbId)) tmdbId = undefined
         }
       }
-    }
-    if (!publicId) {
-      publicId = `spatialposters/dynamic/${hashKey(cacheKey)}`
-    }
 
-    const task = uploadToCloudinary(payload.buffer, publicId, { overwrite: true, invalidate: true }).then(async (res) => {
-      if (res?.secure_url) {
-        await setCloudinaryCachedUrlAsync(cacheKey, res.secure_url, ttl)
-        await setImgBBCachedUrlAsync(cacheKey, res.secure_url, ttl)
-        if (mediaType && tmdbId) {
+      const attachToMapping = async (url: string, provider: ExternalStorageProvider) => {
+        if (!mediaType || !tmdbId) return
+        try {
+          const { getById, upsert } = await import("@/lib/store")
+          const existing = await getById(mediaType, tmdbId)
+          if (existing) {
+            const needsUpdate = existing.imgbbUrl !== url || (topLight !== undefined && existing.topLight !== topLight)
+            if (needsUpdate) {
+              const updated = { ...existing, imgbbUrl: url }
+              if (topLight !== undefined) updated.topLight = topLight
+              await upsert(updated)
+              log.info(`Attached ${provider} URL to mapping in store`, { mediaType, tmdbId, url, topLight })
+            }
+          }
+        } catch (err) {
+          log.warn(`Failed to update mapping imgbbUrl with ${provider} URL in store`, { err })
+        }
+      }
+
+      // Try providers in priority order until one accepts the upload;
+      // a rate-limited/cooldown provider returns null and the next
+      // provider takes over instead of the poster staying unstored.
+      const task = (async () => {
+        for (const provider of providers) {
           try {
-            const { getById, upsert } = await import("@/lib/store")
-            const existing = await getById(mediaType, tmdbId)
-            if (existing) {
-              const needsUpdate = existing.imgbbUrl !== res.secure_url || (topLight !== undefined && existing.topLight !== topLight)
-              if (needsUpdate) {
-                const updated = { ...existing, imgbbUrl: res.secure_url }
-                if (topLight !== undefined) updated.topLight = topLight
-                await upsert(updated)
-                log.info("Attached Cloudinary URL to mapping in store", { mediaType, tmdbId, cloudinaryUrl: res.secure_url, topLight })
+            if (provider === "imagekit") {
+              const ext = format === "jpeg" ? "jpg" : format
+              const res = await uploadToImageKit(payload.buffer, `${hashKey(cacheKey)}.${ext}`)
+              if (res?.url) {
+                await setImageKitCachedUrlAsync(cacheKey, res.url, ttl)
+                await attachToMapping(res.url, provider)
+                return
+              }
+            } else if (provider === "cloudinary") {
+              const publicId = mediaType && tmdbId
+                ? buildCloudinaryPublicId(mediaType, tmdbId)
+                : `spatialposters/dynamic/${hashKey(cacheKey)}`
+              const res = await uploadToCloudinary(payload.buffer, publicId, { overwrite: true, invalidate: true })
+              if (res?.secure_url) {
+                await setCloudinaryCachedUrlAsync(cacheKey, res.secure_url, ttl)
+                await setImgBBCachedUrlAsync(cacheKey, res.secure_url, ttl)
+                await attachToMapping(res.secure_url, provider)
+                return
+              }
+            } else {
+              const res = await uploadToImgBB(payload.buffer, hashKey(cacheKey))
+              if (res?.displayUrl) {
+                await setImgBBCachedUrlAsync(cacheKey, res.displayUrl, ttl)
+                await attachToMapping(res.displayUrl, provider)
+                return
               }
             }
           } catch (err) {
-            log.warn("Failed to update mapping imgbbUrl with Cloudinary URL in store", { err })
+            log.warn(`Async ${provider} poster upload failed`, { cacheKey, err })
           }
         }
-      }
-    }).catch((err) => {
-      log.warn("Async Cloudinary poster upload failed", { cacheKey, err })
-    })
+      })()
 
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { after } = require("next/server")
-      if (typeof after === "function") {
-        after(() => task)
-      }
-    } catch {
-      // Background execution
-    }
-  } else if (!skipExternal && isImgBBConfigured()) {
-    const task = uploadToImgBB(payload.buffer, hashKey(cacheKey)).then(async (res) => {
-      if (res?.displayUrl) {
-        await setImgBBCachedUrlAsync(cacheKey, res.displayUrl, ttl)
-        if (mappingTag?.startsWith("poster:")) {
-          const parts = mappingTag.split(":")
-          if (parts.length === 3) {
-            const mediaType = parts[1] as "movie" | "tv"
-            const tmdbId = parseInt(parts[2], 10)
-            if (Number.isFinite(tmdbId)) {
-              try {
-                const { getById, upsert } = await import("@/lib/store")
-                const existing = await getById(mediaType, tmdbId)
-                if (existing) {
-                  const needsUpdate = existing.imgbbUrl !== res.displayUrl || (topLight !== undefined && existing.topLight !== topLight)
-                  if (needsUpdate) {
-                    const updated = { ...existing, imgbbUrl: res.displayUrl }
-                    if (topLight !== undefined) updated.topLight = topLight
-                    await upsert(updated)
-                    log.info("Attached ImgBB URL to mapping in store", { mediaType, tmdbId, imgbbUrl: res.displayUrl, topLight })
-                  }
-                }
-              } catch (err) {
-                log.warn("Failed to update mapping imgbbUrl in store", { err })
-              }
-            }
-          }
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const { after } = require("next/server")
+        if (typeof after === "function") {
+          after(() => task)
         }
+      } catch {
+        void task
       }
-    }).catch((err) => {
-      log.warn("Async ImgBB poster upload failed", { cacheKey, err })
-    })
-
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { after } = require("next/server")
-      if (typeof after === "function") {
-        after(() => task)
-      }
-    } catch {
-      void task
     }
   }
 

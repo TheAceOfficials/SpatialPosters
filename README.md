@@ -212,7 +212,8 @@ Below is the complete reference of environment variables supported by SpatialPos
 > **Cloudinary vs ImgBB Recommendation**:
 > We strongly recommend setting up **Cloudinary** (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`). 
 > - **Why Cloudinary?**: Offers a generous 25GB free tier, automatic WebP/AVIF next-gen format compression, instant global CDN delivery, and reduces Vercel CPU execution time to zero for cached posters.
-> - **ImgBB**: Ideal as a 100% free alternative with no credit card required (`IMGBB_API_KEY`).
+> - **ImageKit**: Forever Free with no credit card (3GB storage, 20GB/mo bandwidth, upload API not rate-limited). First priority when configured (`IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_URL_ENDPOINT` from the ImageKit dashboard under Developer options → API keys).
+> - **ImgBB**: 100% free alternative with no credit card required (`IMGBB_API_KEY`); note the free API enforces an unpublished upload rate limit, so it is used as fallback when ImageKit/Cloudinary are configured.
 > - **Cloudflare R2**: Ideal for S3-compatible persistent cache storage (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`).
 
 | Variable Name | Type | Description | Default / Example |
@@ -224,6 +225,9 @@ Below is the complete reference of environment variables supported by SpatialPos
 | **`CLOUDINARY_API_KEY`** | Recommended | Cloudinary API Key | `your_api_key` |
 | **`CLOUDINARY_API_SECRET`** | Recommended | Cloudinary API Secret | `your_api_secret` |
 | **`CLOUDINARY_URL`** | Alternative | Alternative single string format for Cloudinary | `cloudinary://key:secret@cloudname` |
+| **`IMAGEKIT_PRIVATE_KEY`** | Optional | ImageKit private API key (server-side uploads) | `your_imagekit_private_key` |
+| **`IMAGEKIT_PUBLIC_KEY`** | Optional | ImageKit public API key | `your_imagekit_public_key` |
+| **`IMAGEKIT_URL_ENDPOINT`** | Optional | ImageKit URL endpoint | `https://ik.imagekit.io/your_imagekit_id` |
 | **`IMGBB_API_KEY`** | Optional | ImgBB API key for free image hosting | `your_imgbb_api_key` |
 | **`R2_ACCOUNT_ID`** | Optional | Cloudflare R2 Account ID for S3 persistent cache | `your_cloudflare_account_id` |
 | **`R2_ACCESS_KEY_ID`** | Optional | Cloudflare R2 Access Key ID | `your_r2_access_key_id` |
