@@ -189,8 +189,14 @@ export async function buildExtraBadgeSVG(
 ): Promise<{ png: Buffer; w: number; h: number } | null> {
   const s = badgeStyle || "default"
   const maxBadgeW = pw - 20
-  let finalFs = 21 * pw / 380
-  const projectedW = estimateTextWidth(label, finalFs) + Math.round(finalFs * 2) + Math.round(finalFs * 0.6) * 2
+  // Tab styles (default/colored) match the ranking tab exactly: same larger
+  // font size, same shrink-to-fit projection, same muted accent + white
+  // semibold text. Bar/pill/vetro keep their established size and colors.
+  const isTabStyle = s === "default" || s === "colored"
+  let finalFs = (isTabStyle ? 22.5 : 21) * pw / 380
+  const projectedW = isTabStyle
+    ? estimateTextWidth(label, finalFs) + Math.round(finalFs * 3.1) + Math.round(finalFs * 0.35) * 2
+    : estimateTextWidth(label, finalFs) + Math.round(finalFs * 2) + Math.round(finalFs * 0.6) * 2
   if (projectedW > maxBadgeW) {
     finalFs = Math.max(maxBadgeW / projectedW * finalFs, 10)
   }
@@ -198,11 +204,16 @@ export async function buildExtraBadgeSVG(
   const fs = Math.round(finalFs)
   const isColored = s === "colored" || s === "colored-pill"
   const isGlass = s === "vetro"
-  const coloredBg = isColored && accentColor && accentColor !== "#555555" ? accentColor : undefined
-  const bg = coloredBg || (topLight ? "rgba(0,0,0,0.80)" : "rgba(255,255,255,0.80)")
-  const fg = isColored
-    ? textColorForBg(accentColor || "")
-    : isGlass
+  const bg = isTabStyle && isColored
+    ? muteTrendAccent(accentColor)
+    : isColored && accentColor && accentColor !== "#555555"
+      ? accentColor
+      : (topLight ? "rgba(0,0,0,0.80)" : "rgba(255,255,255,0.80)")
+  const fg = isTabStyle && isColored
+    ? "#ffffff"
+    : isColored
+      ? textColorForBg(accentColor || "")
+      : isGlass
       ? (topLight ? "rgba(0,0,0,0.80)" : "#ffffff")
       : (topLight ? "rgba(255,255,255,0.80)" : "rgba(0,0,0,0.80)")
 

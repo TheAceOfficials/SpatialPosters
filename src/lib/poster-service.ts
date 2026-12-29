@@ -751,10 +751,10 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
   }
   if (finalRankBadge && finalRankLeft !== null) {
     // Slight top fade behind the top-center trend tab only (default/colored
-    // rank badge, centered at the top edge): gives the tab a soft depth /
-    // parallax feel like the btttr reference. Posters without a trend tab
-    // (clean posters, bar/pill/netflix, extra badges) get no overlay.
-    const isTrendTab = topBadge?.type === "rank"
+    // rank OR extra/category badge, centered at the top edge): gives the tab
+    // a soft depth / parallax feel like the btttr reference. Posters without
+    // a trend tab (clean posters, bar/pill/netflix/vetro) get no overlay.
+    const isTrendTab = !!topBadge
       && !forcePill
       && (effectiveRankingStyle === "default" || effectiveRankingStyle === "colored")
     if (isTrendTab) {
