@@ -9,7 +9,7 @@ import { getJWRankings } from "@/lib/justwatch"
 import { getTop10 } from "@/lib/flixpatrol"
 import { getServerDefaults } from "@/lib/server-defaults"
 import { getR2Config } from "@/lib/r2-storage"
-import { isImgBBConfigured } from "@/lib/imgbb-storage"
+import { getImgBBUploadStatus } from "@/lib/imgbb-storage"
 import { isCloudinaryConfigured, getCloudinaryConfig } from "@/lib/cloudinary-storage"
 import { fanartProjectKey } from "@/lib/fanart"
 
@@ -155,9 +155,7 @@ export async function GET(request: Request) {
       configured: isCloudinaryConfigured(),
       cloudName: getCloudinaryConfig()?.cloudName ?? null,
     },
-    imgbb: {
-      configured: isImgBBConfigured(),
-    },
+    imgbb: await getImgBBUploadStatus(),
   }
 
   const tmdbOk = apiKey ? (tmdbTrending.ok && tmdbSearch.ok) : true
