@@ -15,10 +15,9 @@ const mockSelected: SearchResult = {
 }
 
 describe("EditView", () => {
-  it("shows scratch landing when no item selected", () => {
+  it("shows search bar when no item selected", () => {
     renderWithCtx(<EditView />)
-    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument()
-    expect(screen.getByText("ui.arcLibraryCta")).toBeInTheDocument()
+    expect(screen.getByPlaceholderText("ui.searchPlaceholderLarge")).toBeInTheDocument()
   })
 
   it("shows no key message when no tmdbKey", () => {
@@ -26,10 +25,10 @@ describe("EditView", () => {
     expect(screen.getByText("ui.noKey")).toBeInTheDocument()
   })
 
-  it("shows curated showcase cards on the landing", () => {
+  it("shows compatible platforms when no item selected and has tmdbKey", () => {
     renderWithCtx(<EditView />)
-    expect(screen.getByRole("button", { name: "The Batman" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "One Piece" })).toBeInTheDocument()
+    const title = screen.getByRole("heading", { level: 2, name: /Compatible Platforms/i })
+    expect(title).toBeInTheDocument()
   })
 
   it("shows preview section when item selected", () => {
