@@ -12,11 +12,8 @@ import { EditorPanel } from "@/components/EditorPanel"
 import { buildPreviewUrl } from "@/lib/poster-url"
 import { SearchBar } from "@/components/SearchBar"
 import { PosterCarousel } from "@/components/PosterCarousel"
-import { ScrollReveal } from "@/components/ScrollReveal"
-import { HomeArcOrbit } from "@/components/HomeArcOrbit"
+import { HomeLanding } from "@/components/HomeLanding"
 import { HomeFeaturesGrid } from "@/components/HomeFeaturesGrid"
-import { CompatiblePlatforms } from "@/components/CompatiblePlatforms"
-import { SavedPostersBundle } from "@/components/SavedPostersBundle"
 import { AnimatedSpatialWord } from "@/components/AnimatedSpatialWord"
 import { PosterPreview } from "@/components/PosterPreview"
 import { PosterDepthEdge, PosterDepthSheen } from "@/components/PosterDepthGlow"
@@ -579,7 +576,7 @@ export default function EditView() {
           </div>
         </div>
       )}
-      {!selected && <HomeArcOrbit />}
+      {!selected && <HomeLanding />}
       {!selected && !tmdbKey && (
         <div className="max-w-md mx-auto mt-16 mb-16">
           <div className="glass-panel relative overflow-hidden p-8 flex flex-col items-center text-center animate-fade-scale-in-hero">
@@ -628,18 +625,6 @@ export default function EditView() {
           </div>
         </div>
       )}
-      {!selected && tmdbKey && (
-        <>
-          <ScrollReveal animation="fade-up" threshold={0.05}>
-            <SavedPostersBundle />
-          </ScrollReveal>
-
-          <ScrollReveal animation="fade-up" threshold={0.05}>
-            <CompatiblePlatforms />
-          </ScrollReveal>
-        </>
-      )}
-
       {testUrl && createPortal(
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm overflow-y-auto animate-fade-scale-in" onClick={() => setTestUrl(null)}>
           <div className="max-w-md mx-auto px-4 py-8 min-h-full flex flex-col justify-center" onClick={(e) => e.stopPropagation()}>
