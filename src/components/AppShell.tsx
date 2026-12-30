@@ -244,7 +244,7 @@ export function AppShell() {
               src="/SpatialPosters.png"
               alt="SpatialPosters"
               decoding="async"
-              className="h-8 sm:h-9 w-auto cursor-pointer hover:brightness-110 active:scale-95 transition-all duration-150"
+              className="home-nav-logo h-7 sm:h-8 w-auto cursor-pointer hover:brightness-110 active:scale-95 transition-all duration-150"
             />
             <div className="home-nav-links">
               <button type="button" className="home-nav-link home-nav-link-active" aria-current="page" onClick={goHome}>{t("ui.home") || "Home"}</button>
@@ -292,7 +292,7 @@ export function AppShell() {
           {view === "search" ? <SearchView /> : view === "myposters" ? <MyPostersView /> : view === "cataloghi" ? <CataloghiView /> : <EditView />}
         </div>
         {/* Strip di stato: presente nelle viste principali, nascosto in editor poster */}
-        {!(view === "edit" && selected) && <HomeStatusStrip />}
+        {!(view === "edit" && selected) && !(view === "edit" && !selected) && <HomeStatusStrip />}
       </div>
 
       {/* Mobile dock — hidden on home (single top nav there) */}
