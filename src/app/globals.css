@@ -2663,55 +2663,52 @@ html.light-mode .noise-overlay {
    ============================================================ */
 .arc-orbit {
   --arc-ease: cubic-bezier(0.23, 1, 0.32, 1);
-  --arc-r: clamp(240px, 42vw, 560px);
-  --arc-poster-w: clamp(64px, 11vw, 148px);
+  --arc-r: clamp(320px, 60vmin, 620px);
+  --arc-poster-w: clamp(88px, 16.5vmin, 170px);
   position: relative;
-  min-height: min(860px, calc(100svh - 120px));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  min-height: min(900px, calc(100svh - 92px));
   overflow: hidden;
-  padding: 1rem 1rem 3.5rem;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 42%, rgba(59, 82, 160, 0.35), transparent 70%),
+    linear-gradient(180deg, #0a0f1e 0%, #0d1528 55%, #111a33 100%);
   font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Helvetica Neue", sans-serif;
+}
+/* Home landing: deep navy page, ambient blobs tamed to blue only */
+.app-shell.home-landing {
+  background: linear-gradient(180deg, #0a0f1e 0%, #0d1528 55%, #111a33 100%);
+}
+.app-shell.home-landing .ambient-blob-1,
+.app-shell.home-landing .ambient-blob-2,
+.app-shell.home-landing .ambient-blob-3 {
+  opacity: 0.1;
+  background: radial-gradient(circle, rgba(59, 82, 160, 0.5) 0%, transparent 70%) !important;
 }
 .arc-glow {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse 60% 45% at 50% 38%, rgba(120, 140, 255, 0.16), transparent 70%),
-    radial-gradient(ellipse 45% 35% at 50% 100%, rgba(255, 107, 107, 0.08), transparent 70%);
+  background: radial-gradient(ellipse 55% 40% at 50% 40%, rgba(96, 125, 220, 0.18), transparent 70%);
   animation: arc-breathe 9s ease-in-out infinite alternate;
   will-change: opacity;
 }
 @keyframes arc-breathe {
-  from { opacity: 0.65; }
+  from { opacity: 0.6; }
   to { opacity: 1; }
-}
-.arc-ring {
-  position: absolute;
-  left: 50%;
-  top: 58%;
-  width: calc(var(--arc-r) * 2);
-  height: calc(var(--arc-r) * 2);
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
 }
 .arc-stage {
   position: absolute;
   left: 50%;
-  top: 58%;
+  top: 97%;
   width: 0;
   height: 0;
   animation: arc-drift 26s ease-in-out infinite alternate;
   will-change: transform;
 }
 @keyframes arc-drift {
-  from { transform: rotate(-1.6deg); }
-  to { transform: rotate(1.6deg); }
+  from { transform: rotate(-1.2deg); }
+  to { transform: rotate(1.2deg); }
 }
 .arc-orbit:hover .arc-stage,
 .arc-orbit.arc-paused .arc-stage,
@@ -2749,7 +2746,7 @@ html.light-mode .noise-overlay {
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
-  background: #17171f;
+  background: linear-gradient(160deg, #1c2a4d, #0d1528);
   transition: transform 200ms var(--arc-ease), box-shadow 200ms var(--arc-ease);
   animation: arc-float 7s ease-in-out infinite alternate;
   animation-delay: var(--arc-float-delay);
@@ -2765,6 +2762,20 @@ html.light-mode .noise-overlay {
   object-fit: cover;
   display: block;
 }
+.arc-poster-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0.75rem;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #dbe4ff;
+  background: linear-gradient(160deg, #24365f, #101a33);
+}
 .arc-poster:hover .arc-poster-inner,
 .arc-poster:focus-visible .arc-poster-inner {
   transform: translateY(-6px) scale(1.06);
@@ -2779,75 +2790,49 @@ html.light-mode .noise-overlay {
   outline: none;
 }
 .arc-copy {
-  position: relative;
+  position: absolute;
+  left: 50%;
+  top: 57%;
+  transform: translate(-50%, -50%);
   z-index: 2;
   text-align: center;
-  max-width: 680px;
+  width: min(780px, 92vw);
   display: flex;
   flex-direction: column;
   align-items: center;
   animation: arc-copy-in 500ms var(--arc-ease) both;
 }
 @keyframes arc-copy-in {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.arc-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.3rem 0.8rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  color: #d4d4d8;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(12px);
-}
-.arc-kicker-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #34d399;
+  from { opacity: 0; transform: translate(-50%, calc(-50% + 14px)); }
+  to { opacity: 1; transform: translate(-50%, -50%); }
 }
 .arc-title {
-  margin-top: 1.1rem;
-  font-size: clamp(2.6rem, 7vw, 4.6rem);
+  font-size: clamp(2.4rem, 5.2vw, 4.1rem);
   font-weight: 700;
   letter-spacing: -0.022em;
-  line-height: 1.04;
+  line-height: 1.05;
   color: #fafafa;
-}
-.arc-title-accent {
-  background: linear-gradient(120deg, #fafafa, #a1a1aa);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  text-wrap: balance;
 }
 .arc-sub {
-  margin-top: 1rem;
-  font-size: clamp(0.95rem, 2vw, 1.08rem);
+  margin-top: 0.9rem;
+  font-size: clamp(0.98rem, 1.6vw, 1.15rem);
   font-weight: 400;
   letter-spacing: -0.01em;
-  line-height: 1.55;
-  color: #a1a1aa;
-  max-width: 540px;
+  line-height: 1.5;
+  color: #b9c2d9;
 }
 .arc-cta-row {
-  margin-top: 1.6rem;
+  margin-top: 1.7rem;
   display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
   justify-content: center;
 }
 .arc-btn {
   display: inline-flex;
   align-items: center;
-  padding: 0.8rem 1.7rem;
+  padding: 0.8rem 1.9rem;
   border-radius: 999px;
-  font-size: 0.95rem;
+  font-size: 0.98rem;
   font-weight: 600;
   letter-spacing: -0.01em;
   cursor: pointer;
@@ -2864,20 +2849,31 @@ html.light-mode .noise-overlay {
   box-shadow: 0 12px 32px rgba(255, 255, 255, 0.14);
 }
 .arc-btn-primary:hover { background: #ffffff; transform: scale(1.02); }
-.arc-btn-ghost {
-  background: rgba(255, 255, 255, 0.07);
-  color: #fafafa;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(12px);
+.arc-footer {
+  position: absolute;
+  left: 50%;
+  bottom: 1.4rem;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  white-space: nowrap;
+  font-size: 0.85rem;
+  color: #8b96b3;
 }
-.arc-btn-ghost:hover { background: rgba(255, 255, 255, 0.13); transform: scale(1.02); }
-.arc-search {
-  margin-top: 1.8rem;
-  width: min(520px, 92vw);
+.arc-footer button, .arc-footer a {
+  color: inherit;
+  transition: color 160ms var(--arc-ease);
 }
-.arc-search > div { margin-bottom: 0 !important; }
+.arc-footer button:hover, .arc-footer a:hover { color: #fff; }
+.arc-footer button:focus-visible, .arc-footer a:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.7);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 
-/* Glass top nav (home only) */
+/* Top nav (home only) — plain bar like the mockup, no pill container */
 .home-nav {
   position: relative;
   z-index: 30;
@@ -2885,57 +2881,77 @@ html.light-mode .noise-overlay {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.55rem 0.9rem;
-  border-radius: 18px;
-  background: rgba(18, 18, 24, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  padding: 0.25rem 0.25rem;
   font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Helvetica Neue", sans-serif;
 }
 .home-nav-links {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 1.9rem;
 }
 .home-nav-link {
-  padding: 0.45rem 0.85rem;
-  border-radius: 999px;
-  font-size: 0.875rem;
+  font-size: 0.95rem;
   font-weight: 500;
   letter-spacing: -0.01em;
-  color: #d4d4d8;
+  color: #c3cad9;
+  transition: color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.home-nav-link:hover { color: #fff; }
+.home-nav-link:active { transform: scale(0.97); }
+.home-nav-link-active { color: #fff; font-weight: 700; }
+.home-nav-link:focus-visible, .home-nav-search:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.7);
+  outline-offset: 3px;
+}
+.home-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.home-nav-search {
+  width: 190px;
+  padding: 0.55rem 1.1rem;
+  border-radius: 999px;
+  text-align: left;
+  font-size: 0.9rem;
+  letter-spacing: -0.01em;
+  color: #9aa5bd;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
-.home-nav-link:hover { background: rgba(255, 255, 255, 0.09); color: #fff; }
-.home-nav-link:active { transform: scale(0.97); }
-.home-nav-link:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.7);
-  outline-offset: 2px;
-}
+.home-nav-search:hover { background: rgba(255, 255, 255, 0.14); color: #dbe2f2; }
+.home-nav-search:active { transform: scale(0.97); }
 .home-nav-install {
+  padding: 0.55rem 1.3rem;
+  border-radius: 999px;
   background: #fafafa;
   color: #09090b;
-  font-weight: 600;
+  font-weight: 700;
 }
 .home-nav-install:hover { background: #fff; color: #09090b; }
 
+@media (max-width: 900px) {
+  .home-nav-links { display: none; }
+  .home-nav-search { width: 140px; }
+}
 @media (max-width: 640px) {
   .arc-orbit {
-    --arc-r: clamp(185px, 58vw, 300px);
-    --arc-poster-w: clamp(52px, 17vw, 84px);
-    min-height: calc(100svh - 170px);
-    padding-bottom: 6.5rem;
+    --arc-r: 54vw;
+    --arc-poster-w: 20vw;
+    min-height: calc(100svh - 84px);
   }
-  .arc-stage, .arc-ring { top: 46%; }
-  .home-nav-links .home-nav-link:not(.home-nav-install) { display: none; }
+  .arc-stage { top: 76%; }
+  .arc-copy { top: 66%; }
+  .home-nav-search { width: auto; }
+  .arc-footer { font-size: 0.78rem; bottom: 1rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .arc-stage, .arc-glow, .arc-poster, .arc-poster-inner, .arc-copy {
     animation: none !important;
   }
-  .arc-poster-inner, .arc-btn, .home-nav-link {
+  .arc-poster-inner, .arc-btn, .home-nav-link, .home-nav-search {
     transition: none !important;
   }
 }
