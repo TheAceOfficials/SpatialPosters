@@ -579,7 +579,7 @@ export default function EditView() {
           </div>
         </div>
       )}
-      {!selected && <HomeArcOrbit>{searchBar}</HomeArcOrbit>}
+      {!selected && <HomeArcOrbit />}
       {!selected && !tmdbKey && (
         <div className="max-w-md mx-auto mt-16 mb-16">
           <div className="glass-panel relative overflow-hidden p-8 flex flex-col items-center text-center animate-fade-scale-in-hero">

@@ -15,9 +15,10 @@ const mockSelected: SearchResult = {
 }
 
 describe("EditView", () => {
-  it("shows search bar when no item selected", () => {
+  it("shows Arc Orbit landing when no item selected", () => {
     renderWithCtx(<EditView />)
-    expect(screen.getByPlaceholderText("ui.searchPlaceholderLarge")).toBeInTheDocument()
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument()
+    expect(screen.getByText("ui.arcLibraryCta")).toBeInTheDocument()
   })
 
   it("shows no key message when no tmdbKey", () => {
