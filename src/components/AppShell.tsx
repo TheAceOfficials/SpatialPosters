@@ -212,7 +212,7 @@ export function AppShell() {
   return (
     <>
     <ToastProvider>
-    <div className={`app-shell text-foreground relative overflow-x-hidden ${view === "edit" && !selected ? "home-landing" : ""}`} style={{ "--bg-accent": accentColor ?? undefined } as CSSProperties}>
+    <div className="app-shell text-foreground relative overflow-x-hidden" style={{ "--bg-accent": accentColor ?? undefined } as CSSProperties}>
       <AmbientBackground />
       {serviceErrors.tmdb && (
         <div className="mx-auto max-w-lg mt-2 mb-0 px-4 py-2 bg-red-900/40 border border-red-800/50 rounded-xl text-xs text-red-300 text-center">
@@ -227,42 +227,12 @@ export function AppShell() {
         />
       )}
 
-      {/* Desktop sidebar — hidden on home (single top nav there) */}
-      {!(view === "edit" && !selected) && <DesktopSidebar />}
+      {/* Desktop Unified Left Sidebar Dock */}
+      <DesktopSidebar />
 
-      <div className={`relative z-10 max-w-[1680px] mx-auto px-4 sm:px-6 pb-24 md:pb-8 ${view === "edit" && !selected ? "pt-4 sm:pt-5" : "pt-6 sm:pt-10 md:pt-14 lg:pt-16 md:pl-20"}`}>
-        {/* Home: minimal glass nav, branding top-left */}
-        {view === "edit" && !selected && (
-          <nav className="home-nav animate-fade-scale-in" aria-label="Primary">
-            {/* eslint-disable-next-line @next/next/no-img-element -- local brand asset */}
-            <img
-              onClick={goHome}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goHome() } }}
-              role="button"
-              tabIndex={0}
-              aria-label={t("ui.home")}
-              src="/SpatialPosters.png"
-              alt="SpatialPosters"
-              decoding="async"
-              className="home-nav-logo h-7 sm:h-8 w-auto cursor-pointer hover:brightness-110 active:scale-95 transition-all duration-150"
-            />
-            <div className="home-nav-links">
-              <button type="button" className="home-nav-link home-nav-link-active" aria-current="page" onClick={goHome}>{t("ui.home") || "Home"}</button>
-              <Link href="/myposters" className="home-nav-link">{t("ui.myPosters") || "Library"}</Link>
-              <button type="button" className="home-nav-link" onClick={() => router.push("cataloghi")}>{t("ui.catalogs") || "Catalogs"}</button>
-              <button type="button" className="home-nav-link" onClick={() => router.push("search")}>{t("ui.editor") || "Editor"}</button>
-              <Link href="/settings" className="home-nav-link">{t("ui.settings") || "Settings"}</Link>
-            </div>
-            <div className="home-nav-actions">
-              <button type="button" className="home-nav-search" onClick={() => router.push("search")} aria-label={t("ui.search") || "Search"}>
-                <span>{t("ui.searchPosters") || "Search posters"}</span>
-              </button>
-              <Link href="/install" className="home-nav-link home-nav-install">{t("ui.install") || "Install"}</Link>
-            </div>
-          </nav>
-        )}
+      <div className="relative z-10 max-w-[1680px] mx-auto px-4 sm:px-6 pt-6 sm:pt-10 md:pt-14 lg:pt-16 pb-24 md:pb-8 md:pl-20">
         {/* Header globale (logo + tagline + toolbar mobile) */}
-        {!(view === "edit" && selected) && !(view === "edit" && !selected) && (
+        {!(view === "edit" && selected) && (
         <div className="flex flex-col items-center pb-5 sm:pb-8 md:pb-10 animate-fade-scale-in relative">
           <>
           {/* eslint-disable-next-line @next/next/no-img-element -- local SVG asset */}
@@ -292,11 +262,11 @@ export function AppShell() {
           {view === "search" ? <SearchView /> : view === "myposters" ? <MyPostersView /> : view === "cataloghi" ? <CataloghiView /> : <EditView />}
         </div>
         {/* Strip di stato: presente nelle viste principali, nascosto in editor poster */}
-        {!(view === "edit" && selected) && !(view === "edit" && !selected) && <HomeStatusStrip />}
+        {!(view === "edit" && selected) && <HomeStatusStrip />}
       </div>
 
-      {/* Mobile dock — hidden on home (single top nav there) */}
-      {!(view === "edit" && !selected) && <MobileDock />}
+      {/* Mobile Floating Split Liquid Glass Dock */}
+      <MobileDock />
     </div>
     </ToastProvider>
     {!showLangPicker && <OnboardingTour />}
