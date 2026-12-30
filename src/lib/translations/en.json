@@ -655,8 +655,10 @@
   "ui.badgeCategoryGroupExtra": "Extra picks",
   "ui.search": "Search",
   "ui.home": "Home",
-  "ui.arcTitleLead": "Posters,",
-  "ui.arcTitleAccent": "perfected.",
-  "ui.arcSubtitle": "Clean artwork, vector logos and trend badges for your Stremio library — rendered in real time, synced everywhere.",
-  "ui.arcLibraryCta": "Open Library"
+  "ui.arcTitleLead": "Gather your posters",
+  "ui.arcTitleAccent": "here",
+  "ui.arcSubtitle": "One library. Every title, beautifully dressed.",
+  "ui.arcLibraryCta": "Open Library",
+  "ui.editor": "Editor",
+  "ui.searchPosters": "Search posters"
 }
