@@ -231,8 +231,32 @@ export function AppShell() {
       <DesktopSidebar />
 
       <div className="relative z-10 max-w-[1680px] mx-auto px-4 sm:px-6 pt-6 sm:pt-10 md:pt-14 lg:pt-16 pb-24 md:pb-8 md:pl-20">
+        {/* Home: minimal glass nav, branding top-left */}
+        {view === "edit" && !selected && (
+          <nav className="home-nav animate-fade-scale-in" aria-label="Primary">
+            {/* eslint-disable-next-line @next/next/no-img-element -- local brand asset */}
+            <img
+              onClick={goHome}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goHome() } }}
+              role="button"
+              tabIndex={0}
+              aria-label={t("ui.home")}
+              src="/SpatialPosters.png"
+              alt="SpatialPosters"
+              decoding="async"
+              className="h-8 sm:h-9 w-auto cursor-pointer hover:brightness-110 active:scale-95 transition-all duration-150"
+            />
+            <div className="home-nav-links">
+              <button type="button" className="home-nav-link" onClick={() => router.push("search")}>{t("ui.search") || "Search"}</button>
+              <Link href="/myposters" className="home-nav-link">{t("ui.myPosters") || "Library"}</Link>
+              <button type="button" className="home-nav-link" onClick={() => router.push("cataloghi")}>{t("ui.catalogs") || "Catalogs"}</button>
+              <Link href="/settings" className="home-nav-link">{t("ui.settings") || "Settings"}</Link>
+              <Link href="/install" className="home-nav-link home-nav-install">{t("ui.install") || "Install"}</Link>
+            </div>
+          </nav>
+        )}
         {/* Header globale (logo + tagline + toolbar mobile) */}
-        {!(view === "edit" && selected) && (
+        {!(view === "edit" && selected) && !(view === "edit" && !selected) && (
         <div className="flex flex-col items-center pb-5 sm:pb-8 md:pb-10 animate-fade-scale-in relative">
           <>
           {/* eslint-disable-next-line @next/next/no-img-element -- local SVG asset */}

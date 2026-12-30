@@ -16,7 +16,7 @@
   --color-border-strong: rgba(255, 255, 255, 0.14);
   --color-danger: #ff6b6b;
   --color-warning: #fbbf24;
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Inter", sans-serif;
+  --font-sans: "SF Pro Display", -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Helvetica Neue", sans-serif;
   --font-mono: var(--font-geist-mono);
 }
 
@@ -131,6 +131,10 @@ body {
   background: var(--color-background);
   color: var(--color-foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  letter-spacing: -0.011em;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 ::-webkit-scrollbar { width: 6px; }
@@ -2649,3 +2653,289 @@ html.light-mode .noise-overlay {
 
 
 
+
+/* ============================================================
+   Home — V3 "Arc Orbit" cinematic landing
+   Motion rules (emilkowalski/skills): ease-out only, UI motion
+   <=300ms, press scale 0.97, stagger 45ms, transform/opacity
+   only so everything stays at 60fps. Ambient drift is slow and
+   slight; paused on hover / hidden tab / reduced motion.
+   ============================================================ */
+.arc-orbit {
+  --arc-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --arc-r: clamp(240px, 42vw, 560px);
+  --arc-poster-w: clamp(64px, 11vw, 148px);
+  position: relative;
+  min-height: min(860px, calc(100svh - 120px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+  padding: 1rem 1rem 3.5rem;
+  font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Helvetica Neue", sans-serif;
+}
+.arc-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 38%, rgba(120, 140, 255, 0.16), transparent 70%),
+    radial-gradient(ellipse 45% 35% at 50% 100%, rgba(255, 107, 107, 0.08), transparent 70%);
+  animation: arc-breathe 9s ease-in-out infinite alternate;
+  will-change: opacity;
+}
+@keyframes arc-breathe {
+  from { opacity: 0.65; }
+  to { opacity: 1; }
+}
+.arc-ring {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: calc(var(--arc-r) * 2);
+  height: calc(var(--arc-r) * 2);
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.arc-stage {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: 0;
+  height: 0;
+  animation: arc-drift 26s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes arc-drift {
+  from { transform: rotate(-1.6deg); }
+  to { transform: rotate(1.6deg); }
+}
+.arc-orbit:hover .arc-stage,
+.arc-orbit.arc-paused .arc-stage,
+.arc-orbit.arc-paused .arc-glow,
+.arc-orbit.arc-paused .arc-poster-inner {
+  animation-play-state: paused;
+}
+.arc-poster {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--arc-poster-w);
+  aspect-ratio: 2 / 3;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform:
+    translate(-50%, -50%)
+    rotate(var(--arc-angle))
+    translateY(calc(var(--arc-r) * -1))
+    rotate(calc(var(--arc-angle) * -0.55));
+  animation: arc-enter 600ms var(--arc-ease) both;
+  animation-delay: var(--arc-delay);
+}
+@keyframes arc-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.arc-poster-inner {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+  background: #17171f;
+  transition: transform 200ms var(--arc-ease), box-shadow 200ms var(--arc-ease);
+  animation: arc-float 7s ease-in-out infinite alternate;
+  animation-delay: var(--arc-float-delay);
+  will-change: transform;
+}
+@keyframes arc-float {
+  from { transform: translateY(-4px); }
+  to { transform: translateY(4px); }
+}
+.arc-poster-inner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.arc-poster:hover .arc-poster-inner,
+.arc-poster:focus-visible .arc-poster-inner {
+  transform: translateY(-6px) scale(1.06);
+  box-shadow: 0 32px 64px rgba(0, 0, 0, 0.65), 0 0 0 1.5px rgba(255, 255, 255, 0.55);
+  animation-play-state: paused;
+}
+.arc-poster:active .arc-poster-inner {
+  transform: scale(0.97);
+  transition-duration: 120ms;
+}
+.arc-poster:focus-visible {
+  outline: none;
+}
+.arc-copy {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  max-width: 680px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: arc-copy-in 500ms var(--arc-ease) both;
+}
+@keyframes arc-copy-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.arc-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: #d4d4d8;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(12px);
+}
+.arc-kicker-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
+}
+.arc-title {
+  margin-top: 1.1rem;
+  font-size: clamp(2.6rem, 7vw, 4.6rem);
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.04;
+  color: #fafafa;
+}
+.arc-title-accent {
+  background: linear-gradient(120deg, #fafafa, #a1a1aa);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.arc-sub {
+  margin-top: 1rem;
+  font-size: clamp(0.95rem, 2vw, 1.08rem);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.55;
+  color: #a1a1aa;
+  max-width: 540px;
+}
+.arc-cta-row {
+  margin-top: 1.6rem;
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.arc-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.8rem 1.7rem;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: transform 160ms var(--arc-ease), background-color 160ms var(--arc-ease);
+}
+.arc-btn:active { transform: scale(0.97); }
+.arc-btn:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.7);
+  outline-offset: 3px;
+}
+.arc-btn-primary {
+  background: #fafafa;
+  color: #09090b;
+  box-shadow: 0 12px 32px rgba(255, 255, 255, 0.14);
+}
+.arc-btn-primary:hover { background: #ffffff; transform: scale(1.02); }
+.arc-btn-ghost {
+  background: rgba(255, 255, 255, 0.07);
+  color: #fafafa;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+}
+.arc-btn-ghost:hover { background: rgba(255, 255, 255, 0.13); transform: scale(1.02); }
+.arc-search {
+  margin-top: 1.8rem;
+  width: min(520px, 92vw);
+}
+.arc-search > div { margin-bottom: 0 !important; }
+
+/* Glass top nav (home only) */
+.home-nav {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 18px;
+  background: rgba(18, 18, 24, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Helvetica Neue", sans-serif;
+}
+.home-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.home-nav-link {
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: #d4d4d8;
+  transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.home-nav-link:hover { background: rgba(255, 255, 255, 0.09); color: #fff; }
+.home-nav-link:active { transform: scale(0.97); }
+.home-nav-link:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.7);
+  outline-offset: 2px;
+}
+.home-nav-install {
+  background: #fafafa;
+  color: #09090b;
+  font-weight: 600;
+}
+.home-nav-install:hover { background: #fff; color: #09090b; }
+
+@media (max-width: 640px) {
+  .arc-orbit {
+    --arc-r: clamp(185px, 58vw, 300px);
+    --arc-poster-w: clamp(52px, 17vw, 84px);
+    min-height: calc(100svh - 170px);
+    padding-bottom: 6.5rem;
+  }
+  .arc-stage, .arc-ring { top: 46%; }
+  .home-nav-links .home-nav-link:not(.home-nav-install) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arc-stage, .arc-glow, .arc-poster, .arc-poster-inner, .arc-copy {
+    animation: none !important;
+  }
+  .arc-poster-inner, .arc-btn, .home-nav-link {
+    transition: none !important;
+  }
+}

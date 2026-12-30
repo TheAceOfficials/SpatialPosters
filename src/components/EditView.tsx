@@ -13,7 +13,7 @@ import { buildPreviewUrl } from "@/lib/poster-url"
 import { SearchBar } from "@/components/SearchBar"
 import { PosterCarousel } from "@/components/PosterCarousel"
 import { ScrollReveal } from "@/components/ScrollReveal"
-import { HomeHero } from "@/components/HomeHero"
+import { HomeArcOrbit } from "@/components/HomeArcOrbit"
 import { HomeFeaturesGrid } from "@/components/HomeFeaturesGrid"
 import { CompatiblePlatforms } from "@/components/CompatiblePlatforms"
 import { SavedPostersBundle } from "@/components/SavedPostersBundle"
@@ -579,11 +579,7 @@ export default function EditView() {
           </div>
         </div>
       )}
-      {!selected && (
-        <div className="home-search-container mb-2">
-          {searchBar}
-        </div>
-      )}
+      {!selected && <HomeArcOrbit>{searchBar}</HomeArcOrbit>}
       {!selected && !tmdbKey && (
         <div className="max-w-md mx-auto mt-16 mb-16">
           <div className="glass-panel relative overflow-hidden p-8 flex flex-col items-center text-center animate-fade-scale-in-hero">

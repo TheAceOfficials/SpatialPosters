@@ -647,5 +647,11 @@
   "ui.badgeCategoryGroupStatus": "Series status",
   "ui.badgeCategoryGroupAcclaim": "Acclaim",
   "ui.badgeCategoryGroupStory": "Story & identity",
-  "ui.badgeCategoryGroupExtra": "Extra picks"
+  "ui.badgeCategoryGroupExtra": "Extra picks",
+  "ui.search": "Search",
+  "ui.home": "Home",
+  "ui.arcTitleLead": "Posters,",
+  "ui.arcTitleAccent": "perfected.",
+  "ui.arcSubtitle": "Clean artwork, vector logos and trend badges for your Stremio library — rendered in real time, synced everywhere.",
+  "ui.arcLibraryCta": "Open Library"
 }
