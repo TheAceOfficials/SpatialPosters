@@ -193,7 +193,7 @@ export function resolveCatalogRegion(req: NextRequest, userConfig: Partial<Picto
   return getRegionDef(normalizeRegion(getServerDefaults().region))
 }
 
-async function pictoriumPosterUrl(req: NextRequest, type: "movie" | "series", id: number, configParam?: string | null, userParam?: string | null, mdblistKeyParam?: string | null, animeRankParam?: number | null, posterLang = "it", posterRegion?: string | null): Promise<string> {
+async function pictoriumPosterUrl(req: NextRequest, type: "movie" | "series", id: number, configParam?: string | null, userParam?: string | null, mdblistKeyParam?: string | null, animeRankParam?: number | null, posterLang = "en", posterRegion?: string | null): Promise<string> {
   const serverDefaults = await getServerDefaultsReady()
   const userConfig = configParam ? decodeConfig(configParam) : null
   const defaults = userConfig ? { ...serverDefaults, ...userConfig } : serverDefaults
