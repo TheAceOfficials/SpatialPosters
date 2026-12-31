@@ -105,8 +105,7 @@ export function HomeHero() {
     if (movies.length < 2 || tv.length < 1) {
       const key = tmdbKey ? `&api_key=${encodeURIComponent(tmdbKey)}` : ""
       return FALLBACK_PODIUM.map((p) => {
-        const saved = mappingsMap.get(p.key)
-        const url = saved?.imgbbUrl ? saved.imgbbUrl : p.url(key, lang || "en")
+        const url = p.url(key, lang || "en")
         return { ...p, url }
       })
     }
@@ -116,9 +115,8 @@ export function HomeHero() {
     const key = tmdbKey ? `&api_key=${encodeURIComponent(tmdbKey)}` : ""
     return picks.map((item, i) => {
       const itemKey = `${item.media_type}:${item.id}`
-      const saved = mappingsMap.get(itemKey)
       const defaultUrl = `/api/poster/${item.media_type}/${item.id}?ranking=&rank=${item.rank}&rs=${SLOT_RANK_STYLES[i]}&tl=0&gradHeight=25&blur=30&bf=50&bd=40&logoFit=0&lang=${lang || "en"}${key}`
-      const url = saved?.imgbbUrl ? saved.imgbbUrl : defaultUrl
+      const url = defaultUrl
       return {
         key: `${item.media_type}-${item.id}`,
         className: ["p-frame p-frame-side p-frame-left", "p-frame p-frame-main", "p-frame p-frame-side p-frame-right"][i],

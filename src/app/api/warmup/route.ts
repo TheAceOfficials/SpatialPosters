@@ -14,6 +14,7 @@ import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { checkAdminToken, adminAuthResponse, isSameOrigin, originMismatchResponse } from "@/lib/auth"
 import { createLogger } from "@/lib/logger"
 import { envWithFallback } from "@/lib/env-compat"
+import { resolvePosterLang } from "@/lib/poster-locale"
 
 const log = createLogger("warmup")
 
@@ -136,7 +137,7 @@ export async function POST(req: NextRequest) {
   if (!isSameOrigin(req)) return originMismatchResponse()
 
   const apiKey = resolveRequestApiKey(req)
-  const lang = req.nextUrl.searchParams.get("lang") || "it"
+  const lang = resolvePosterLang({ langParam: req.nextUrl.searchParams.get("lang"), regionCode: getServerDefaults().region })
   const concurrency = boundedInt({ value: req.nextUrl.searchParams.get("concurrency"), fallback: 3, min: 1, max: 8 })
   const trendingLimit = boundedInt({ value: req.nextUrl.searchParams.get("trending"), fallback: 50, min: 0, max: 100 })
   const justWatchLimit = boundedInt({ value: req.nextUrl.searchParams.get("justwatch"), fallback: 20, min: 0, max: 50 })
