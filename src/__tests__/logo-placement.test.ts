@@ -19,10 +19,12 @@ const logo = { logoW: 800, logoH: 200, logoScale: 75, logoOffsetX: 0, hasBadges:
 
 describe("smart logo placement", () => {
   it("moves the logo up when the default zone is skin (face) and above is clean", () => {
-    // Skin tone band across the bottom 200px, dark clean above.
-    const raw = makeRaw((_x, y) => (y > STD_H - 200 ? [210, 150, 110] : [18, 20, 28]))
+    // Strong skin/face overlap in the default zone, dark clean just above.
+    const raw = makeRaw((_x, y) => (y > STD_H - 110 ? [210, 150, 110] : [18, 20, 28]))
     const offset = pickSmartLogoOffsetY(raw, logo)
     expect(offset).toBeLessThan(0)
+    // Conservative cap: a small nudge only, never mid-poster.
+    expect(offset).toBeGreaterThanOrEqual(-60)
   })
 
   it("keeps the default position when the bottom zone is already clean", () => {
@@ -38,12 +40,33 @@ describe("smart logo placement", () => {
     expect(clean.score).toBeGreaterThan(skin.score)
   })
 
+  it("stays at the default on warm/detailed scenery without strong face overlap (Dark-like)", () => {
+    // Busy warm forest tones in the default zone, clean dark above: the
+    // old scorer relocated for detail/darkness alone. Only ~10% of the
+    // default zone reads as skin, below the strong-overlap threshold.
+    const raw = makeRaw((x, y) => {
+      if (y <= 560) return [14, 18, 26]
+      return x % 10 === 0 ? [210, 150, 110] : [46 + (x % 5) * 10, 88, 58]
+    })
+    expect(pickSmartLogoOffsetY(raw, logo)).toBe(0)
+  })
+
+  it("stays at the default when a higher zone is merely cleaner (Tunnel-like)", () => {
+    const raw = makeRaw((_x, y) => (y > 560 ? [96, 110, 128] : [24, 30, 44]))
+    expect(pickSmartLogoOffsetY(raw, logo)).toBe(0)
+  })
+
+  it("is deterministic for identical input", () => {
+    const raw = makeRaw((_x, y) => (y > STD_H - 110 ? [210, 150, 110] : [18, 20, 28]))
+    const first = pickSmartLogoOffsetY(raw, logo)
+    for (let i = 0; i < 5; i++) expect(pickSmartLogoOffsetY(raw, logo)).toBe(first)
+  })
+
   it("never places the logo into the genre badge zone", () => {
     const raw = makeRaw((_x, y) => (y < 620 ? [215, 155, 115] : [10, 10, 14]))
     const offset = pickSmartLogoOffsetY(raw, { ...logo, hasBadges: true })
-    // Default with badges: bottom edge 655; +25 would cross it, so the
-    // picker must not choose the downward candidate.
-    expect(offset).not.toBe(25)
+    // Candidates only nudge upward from the badge-clearing default.
+    expect(offset).toBeLessThanOrEqual(0)
   })
 })
 

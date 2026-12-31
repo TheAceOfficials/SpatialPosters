@@ -9,7 +9,17 @@ import { STD_W, STD_H, clamp, luma, decodePosterRaw, sliceRgb, type RgbData } fr
  * as poster-fit-score — no ML model, one 500x750 decode, result cached.
  */
 
-export const SMART_LOGO_OFFSET_CANDIDATES = [0, -45, -90, -140, 25] as const
+/**
+ * Conservative by design (31 Dec 2026): the classic default position is
+ * the norm. Smart placement may only nudge the logo a little upward, and
+ * only when the default zone has strong skin/face overlap while a nearby
+ * zone is clearly cleaner. Detail/darkness differences alone never move
+ * the logo — that made placement feel random on ordinary posters.
+ */
+export const SMART_LOGO_OFFSET_CANDIDATES = [0, -35, -60] as const
+export const SMART_LOGO_MIN_DEFAULT_SKIN_RATIO = 0.18
+export const SMART_LOGO_MIN_SKIN_IMPROVEMENT = 0.12
+export const SMART_LOGO_MIN_SCORE_MARGIN = 0.25
 
 function isSkinTone(r: number, g: number, b: number): boolean {
   const max = Math.max(r, g, b)
@@ -77,25 +87,38 @@ export function pickSmartLogoOffsetY(
   candidates: readonly number[] = SMART_LOGO_OFFSET_CANDIDATES,
 ): number {
   const maxBottom = input.hasBadges ? 655 : 728
-  let bestOffset = 0
-  let bestScore = -Infinity
-  for (const offsetY of candidates) {
-    const layout = computeLogoLayout({
-      posterW: STD_W, posterH: STD_H,
-      logoW: input.logoW, logoH: input.logoH,
-      logoScale: input.logoScale, logoOffsetX: input.logoOffsetX,
-      logoOffsetY: offsetY, hasBadges: input.hasBadges,
+  const scored = candidates
+    .map((offsetY) => {
+      const layout = computeLogoLayout({
+        posterW: STD_W, posterH: STD_H,
+        logoW: input.logoW, logoH: input.logoH,
+        logoScale: input.logoScale, logoOffsetX: input.logoOffsetX,
+        logoOffsetY: offsetY, hasBadges: input.hasBadges,
+      })
+      if (layout.top < 90 || layout.top + layout.height > maxBottom) return null
+      return { offsetY, ...scoreLogoZone(raw, layout) }
     })
-    if (layout.top < 90 || layout.top + layout.height > maxBottom) continue
-    const { score } = scoreLogoZone(raw, layout)
-    // Prefer staying near the default unless another zone is clearly cleaner.
-    const adjusted = score - Math.abs(offsetY) / 900
-    if (adjusted > bestScore) {
-      bestScore = adjusted
-      bestOffset = offsetY
-    }
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
+
+  const fallback = scored.find((entry) => entry.offsetY === 0)
+  // No strong face overlap at the classic position: never move. Warm
+  // scenery (forest, sunset, wood) can trip the skin heuristic a little,
+  // and a merely darker/cleaner zone is not a reason to relocate.
+  if (!fallback || fallback.skinRatio < SMART_LOGO_MIN_DEFAULT_SKIN_RATIO) return 0
+
+  // Deterministic: candidates are evaluated in fixed order and a later
+  // candidate must win by a clear margin, so equal inputs always agree
+  // and ties keep the position closest to the default.
+  let best = fallback
+  for (const entry of scored) {
+    if (entry.offsetY === 0) continue
+    const skinImprovement = fallback.skinRatio - entry.skinRatio
+    const scoreMargin = entry.score - fallback.score
+    if (skinImprovement < SMART_LOGO_MIN_SKIN_IMPROVEMENT) continue
+    if (scoreMargin < SMART_LOGO_MIN_SCORE_MARGIN) continue
+    if (entry.score > best.score + 0.05) best = entry
   }
-  return bestOffset
+  return best.offsetY
 }
 
 // Placement cache: KV when configured (shared across instances), else memory.
