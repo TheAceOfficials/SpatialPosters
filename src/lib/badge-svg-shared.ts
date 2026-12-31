@@ -316,6 +316,33 @@ export function buildTrendTabSvg(text: string, fs: number, textColor: string, bg
   return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}">${defs}<path d="${pathD}" fill="${bg}" filter="url(#ds)"/>${textEl}</svg>`, w: renderW, h: renderH }
 }
 
+/**
+ * Left-aligned trend badge used when a quality/format badge is also present
+ * (btttr-style): semi-rectangular with a small corner radius (not a fully
+ * rounded pill), inset from the top-left edge by the caller. Colors are
+ * passed in unchanged from the trend-only tab (dynamic muted accent for the
+ * colored style), so only the shape/placement differ.
+ */
+export function buildTrendLeftSvg(text: string, fs: number, textColor: string, bg: string) {
+  const px = Math.round(fs * 0.82)
+  const pt = Math.round(fs * 0.42)
+  const pb = pt
+  const textW = Math.max(estimateTextWidth(text, fs), fs)
+  const totalW = textW + px * 2
+  const svgH = fs + pt + pb
+  const r = Math.round(fs * 0.38)
+  const shadowBlur = Math.round(fs * 0.3)
+  const shadowOff = Math.round(fs * 0.1)
+  const renderW = totalW + shadowBlur * 2
+  const renderH = svgH + shadowOff + shadowBlur
+  const ox = shadowBlur
+  const oy = shadowBlur
+  const defs = `<defs><filter id="ds" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="${shadowOff}" stdDeviation="${shadowBlur / 2}" flood-color="rgba(0,0,0,0.28)"/></filter></defs>`
+  const textEl = `<text x="${ox + totalW / 2}" y="${oy + svgH / 2}" text-anchor="middle" dominant-baseline="central" font-family="${fontFamilyFor(text)}" font-weight="${RANKING_FONT_WEIGHT}" font-size="${fs}" fill="${textColor}"${textFitAttrs(textW)}>${escSvg(text)}</text>`
+  const bgEl = `<rect x="${ox}" y="${oy}" width="${totalW}" height="${svgH}" rx="${r}" fill="${bg}" filter="url(#ds)"/>`
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${renderW}" height="${renderH}">${defs}${bgEl}${textEl}</svg>`, w: renderW, h: renderH }
+}
+
 export function buildRankingDefaultSvg(fullText: string, fs: number, textColor: string, bg: string) {
   return buildTrendTabSvg(fullText, fs, textColor, bg)
 }

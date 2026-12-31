@@ -1,6 +1,6 @@
 import sharp from "sharp"
 import { cacheGet, cacheSet } from "./cache"
-import { GENRE_FALLBACK, cinematicVignetteSVG, topFadeGradientSVG } from "./badges"
+import { GENRE_FALLBACK, cinematicVignetteSVG, qualityTopFadeGradientSVG, topFadeGradientSVG } from "./badges"
 import { FONT_FILES } from "./fonts"
 import { applyBlur } from "./blur"
 import {
@@ -152,6 +152,14 @@ async function getTopFade(): Promise<Buffer> {
     _topFadePromise = sharp(Buffer.from(topFadeGradientSVG(STD_W, STD_H).svg)).png().toBuffer()
   }
   return _topFadePromise
+}
+
+let _qualityTopFadePromise: Promise<Buffer> | null = null
+async function getQualityTopFade(): Promise<Buffer> {
+  if (!_qualityTopFadePromise) {
+    _qualityTopFadePromise = sharp(Buffer.from(qualityTopFadeGradientSVG(STD_W, STD_H).svg)).png().toBuffer()
+  }
+  return _qualityTopFadePromise
 }
 
 // ---------------------------------------------------------------------------
@@ -659,9 +667,14 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     ? badgeCacheKey("genre", genreName, voteAverage, STD_W, year, badgeStyle, accentColorGenre, topLight, badgeGenre, badgeYear, badgeRating)
     : null
 
-  const forcePill = hasFormatBadge && hasQualityBadge
-  const effectiveRankingStyle = forcePill 
-    ? (rankingBadgeStyle === "colored" ? "colored-pill" : "pill") as RankingBadgeStyle
+  // Any quality/format badge (one or both) moves the trend/category badge
+  // to the left as a semi-rectangular badge, btttr-style, keeping the exact
+  // trend-only colors. Bar (full width) and Netflix (ribbon) keep their own
+  // placement; trend alone keeps the flush top-center tab untouched.
+  const trendLeft = !!topBadge && (hasQualityBadge || hasFormatBadge)
+    && (rankingBadgeStyle === "default" || rankingBadgeStyle === "colored" || rankingBadgeStyle === "pill")
+  const effectiveRankingStyle = trendLeft
+    ? (rankingBadgeStyle === "colored" ? "colored-left" : "left") as RankingBadgeStyle
     : rankingBadgeStyle
 
   const rankBadgeKey = topBadge
@@ -745,16 +758,15 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
       left = Math.round(STD_W - safeRankBadgeResult.w) // nastro Netflix a destra (Stremio)
     } else if (isNetflixRibbon) {
       left = 0 // nastro Netflix a sinistra (Nuvio, default)
-    } else if (forcePill) {
-      // Dual quality badges requested: force trend pill to the left side
+    } else if (trendLeft) {
+      // Quality/format badge present: trend badge inset at the top-left,
+      // vertically centered on the quality badge row.
       left = Math.round(18 * STD_W / 380) // netPadX
-      // Align vertically with Quality badges
       const netBaseTop = Math.round(18 * STD_H / 570)
-      if (safeQualityBadgeResult) {
-         finalRankTop = netBaseTop + Math.round((safeQualityBadgeResult.h - safeRankBadgeResult.h) / 2)
-      } else {
-         finalRankTop = netBaseTop
-      }
+      const rowBadge = safeQualityBadgeResult ?? safeFormatBadgeResult
+      finalRankTop = rowBadge
+        ? Math.max(0, netBaseTop + Math.round((rowBadge.h - safeRankBadgeResult.h) / 2))
+        : netBaseTop
     } else {
       // Badge grande al centro, dimensione invariata: in caso di sovrapposizione
       // si rimpiccioliscono i badge laterali (network top-left, qualità top-right).
@@ -772,16 +784,23 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     // a soft depth / parallax feel like the btttr reference. Posters without
     // a trend tab (clean posters, bar/pill/netflix/vetro) get no overlay.
     const isTrendTab = !!topBadge
-      && !forcePill
+      && !trendLeft
       && (effectiveRankingStyle === "default" || effectiveRankingStyle === "colored")
     if (isTrendTab) {
       composites.push({ input: await getTopFade(), top: 0, left: 0 })
+    } else if ((hasQualityBadge || hasFormatBadge) && !topLight) {
+      // Slight top fade so corner quality badges do not blend into the
+      // poster; dark tops only, light tops use black badge artwork.
+      composites.push({ input: await getQualityTopFade(), top: 0, left: 0 })
     }
     composites.push({
       input: finalRankBadge.png,
       top: finalRankTop,
       left: finalRankLeft,
     })
+  }
+  if (!finalRankBadge && (hasQualityBadge || hasFormatBadge) && !topLight) {
+    composites.push({ input: await getQualityTopFade(), top: 0, left: 0 })
   }
   // Network: quando non c'è il badge stile netflix va sempre in alto a sinistra.
   // Con badge stile netflix resta sopra il logo film (o a fianco del nastro se no logo).
@@ -802,8 +821,8 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
         top = netPadY
         left = netPadX
         
-        if (forcePill && finalRankBadge) {
-          // The trend pill is occupying the top-left spot. Move network logo below it.
+        if (trendLeft && finalRankBadge) {
+          // The trend badge is occupying the top-left spot. Move network logo below it.
           top = finalRankTop + finalRankBadge.h + Math.round(6 * STD_H / 570)
         } else if (finalRankBadge && finalRankLeft !== null && effectiveRankingStyle !== "bar") {
           const rankL = finalRankLeft
