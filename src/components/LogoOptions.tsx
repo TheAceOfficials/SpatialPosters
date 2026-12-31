@@ -18,7 +18,7 @@ interface Props {
 
 export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo, lang, selectLogo, removeLogo, disabled }: Props) {
   const { t } = useT()
-  const { logoDisabled, setLogoDisabled } = usePosterEditor()
+  const { logoDisabled, setLogoDisabled, textLogoText, setTextLogoText } = usePosterEditor()
   const [activeLogoGroup, setActiveLogoGroup] = useState("all")
   const [visibleLogoCount, setVisibleLogoCount] = useState(10)
 
@@ -26,13 +26,31 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
     setVisibleLogoCount(10)
   }, [logos, activeLogoGroup, lang])
 
+  const textLogoInput = (
+    <div className="mt-3">
+      <label className="text-[11px] font-semibold text-zinc-300">{t("ui.textLogoLabel")}</label>
+      <input
+        type="text"
+        value={textLogoText}
+        disabled={disabled}
+        maxLength={120}
+        onChange={(e) => setTextLogoText(e.target.value)}
+        placeholder={t("ui.textLogoPlaceholder")}
+        className="mt-1.5 w-full h-9 rounded-lg border border-surface2 bg-white/[0.03] px-3 text-xs text-zinc-100 placeholder:text-zinc-500 outline-none focus:border-zinc-500 disabled:opacity-40"
+      />
+      <p className="mt-1 text-[10px] text-zinc-500">{t("ui.textLogoHint")}</p>
+    </div>
+  )
   if (logos.length === 0) return (
-    <div className="grid grid-cols-2 gap-2">
-      {[1, 2, 3, 4].map((i) => (
-        <div key={i} className="h-20 rounded-xl border-2 border-dashed border-surface2 bg-surface/20 flex items-center justify-center">
-          <Plus className="w-4 h-4 text-zinc-600" />
-        </div>
-      ))}
+    <div>
+      <div className="grid grid-cols-2 gap-2">
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="h-20 rounded-xl border-2 border-dashed border-surface2 bg-surface/20 flex items-center justify-center">
+            <Plus className="w-4 h-4 text-zinc-600" />
+          </div>
+        ))}
+      </div>
+      {textLogoInput}
     </div>
   )
   const groups = groupBy(logos, (img) => img.iso_639_1 || "xx")
@@ -123,6 +141,7 @@ export const LogoOptions = React.memo(function LogoOptions({ logos, selectedLogo
           <Check className="w-3 h-3" />{t("ui.logoSelected")}
         </div>
       )}
+      {!selectedLogo && textLogoInput}
       {!selectedLogo && (
         <button type="button" aria-label={logoDisabled ? t("ui.removeLogo") : t("ui.enableLogos")} disabled={disabled} onClick={() => setLogoDisabled(!logoDisabled)} className={`mt-3 w-full h-9 rounded-lg border text-[11px] font-semibold transition-all ${disabled ? "bg-surface2/30 text-zinc-600 cursor-not-allowed border-surface2" : logoDisabled ? "border-amber-500/30 bg-amber-500/10 text-amber-400" : "border-surface2 bg-white/[0.03] text-muted hover:text-zinc-200 hover:border-zinc-600"}`}>
           <span className="flex items-center justify-center gap-1.5">{logoDisabled ? t("ui.logosDisabled") : t("ui.disableLogos")}</span>

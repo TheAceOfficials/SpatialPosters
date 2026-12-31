@@ -107,6 +107,8 @@ export interface Mapping {
   defaultBadgeStyle?: BadgeStyle | null
   defaultRankingBadgeStyle?: RankingBadgeStyle | null
   logoDisabled?: boolean | null
+  /** Custom text-logo wordmark; used when no TMDB logo exists. */
+  textLogoText?: string | null
   bestFitScore?: number | null
   bestFitReasons?: string[] | null
   episodeGroupId?: string | null

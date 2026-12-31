@@ -362,7 +362,7 @@ export function usePictorium(): PictoriumCtx {
     logoScale, setLogoScale,
     logoOffsetX, setLogoOffsetX,
     logoOffsetY, setLogoOffsetY,
-    logoDisabled, setLogoDisabled,
+    logoDisabled, setLogoDisabled, textLogoText, setTextLogoText,
     // Backdrop
     setBackdrops,
     selectedBackdrop, setSelectedBackdrop,
@@ -611,7 +611,7 @@ export function usePictorium(): PictoriumCtx {
         previewPoster: navigation.previewPoster,
         selectedLogo: navigation.selectedLogo,
         selectedBackdrop,
-        logoScale, logoOffsetX, logoOffsetY,
+        logoScale, logoOffsetX, logoOffsetY, textLogoText,
         backdropScale, backdropOffsetX, backdropOffsetY,
         metaInfo, trendRank, mdblistAnimeList: trending.mdblistAnimeList,
         topEdgeColor, accentColor, lang, tmdbKey,
@@ -621,7 +621,7 @@ export function usePictorium(): PictoriumCtx {
     )
     setPreviewUrl(url)
   }, [navigation.selected, navigation.previewPoster, navigation.selectedLogo, selectedBackdrop,
-    logoScale, logoOffsetX, logoOffsetY, backdropScale, backdropOffsetX, backdropOffsetY,
+    logoScale, logoOffsetX, logoOffsetY, textLogoText, backdropScale, backdropOffsetX, backdropOffsetY,
     metaInfo, trendRank, trending.mdblistAnimeList, topEdgeColor, accentColor, lang, tmdbKey,
     editorCtx.defaultRegion,
     globalBadges, rankingBadges, badgeStyle, rankingBadgeStyle, badgeGenre, badgeYear, badgeRating, manualQuality, badgeFormat, ratingSources, customBadge, gradientHeight, blurIntensity, blurFade, blurDarkness, blurEnabled, networkLogo, ribbonSide])
@@ -800,6 +800,7 @@ export function usePictorium(): PictoriumCtx {
       setAutoRotateClean(existing.autoRotateClean ?? defaultAutoRotateClean)
       setExcludedPosters(existing.excludedPosters || [])
       setLogoDisabled(existing.logoDisabled ?? false)
+      setTextLogoText(existing.textLogoText ?? "")
       setLogoOffsetX(existing.logoOffsetX ?? 0)
       setLogoOffsetY(existing.logoOffsetY ?? 0)
       setBackdropScale(existing.backdropScale ?? 100)
@@ -827,6 +828,7 @@ export function usePictorium(): PictoriumCtx {
       setAutoRotateClean(defaultAutoRotateClean)
       setExcludedPosters([])
       setLogoDisabled(false)
+      setTextLogoText("")
       setLogoOffsetX(0)
       setLogoOffsetY(0)
       setSelectedBackdrop(null)
@@ -928,7 +930,7 @@ export function usePictorium(): PictoriumCtx {
     badgeGenre, badgeYear, badgeRating, manualQuality, badgeFormat,
     defaultBadgeStyle, defaultRankingBadgeStyle, blurEnabled, blurIntensity, blurFade, blurDarkness, gradientHeight,
     setGradientHeight,
-    rotationPosters, autoRotateClean, defaultAutoRotateClean, excludedPosters, accentColor, logoDisabled, setLogoDisabled,
+    rotationPosters, autoRotateClean, defaultAutoRotateClean, excludedPosters, accentColor, logoDisabled, setLogoDisabled, textLogoText,
     setLogoScale, setLogoOffsetX, setLogoOffsetY, networkLogo, ribbonSide, lang, episodeGroupId,
     defaultDisabledBadgeCategories,
   })

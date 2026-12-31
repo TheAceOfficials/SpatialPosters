@@ -119,6 +119,8 @@ export interface PosterEditorCtx {
   setLogoOffsetY: (v: number | ((prev: number) => number)) => void
   logoDisabled: boolean
   setLogoDisabled: (v: boolean | ((prev: boolean) => boolean)) => void
+  textLogoText: string
+  setTextLogoText: (v: string | ((prev: string) => string)) => void
   // ---- Backdrop ----
   backdrops: TMDBImage[]
   setBackdrops: (v: TMDBImage[] | ((prev: TMDBImage[]) => TMDBImage[])) => void
@@ -170,6 +172,7 @@ export function PosterEditorProvider({
   const [logoOffsetX, setLogoOffsetX] = useState(0)
   const [logoOffsetY, setLogoOffsetY] = useState(0)
   const [logoDisabled, setLogoDisabled] = useState(false)
+  const [textLogoText, setTextLogoText] = useState("")
 
   // ---- Backdrop state ----
   const [backdrops, setBackdrops] = useState<TMDBImage[]>([])
@@ -524,6 +527,8 @@ export function PosterEditorProvider({
       setLogoOffsetY,
       logoDisabled,
       setLogoDisabled,
+      textLogoText,
+      setTextLogoText,
 
       // Backdrop
       backdrops,

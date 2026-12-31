@@ -38,6 +38,7 @@ interface PosterState {
   logoScale: number
   logoOffsetX: number
   logoOffsetY: number
+  textLogoText?: string
   backdropScale: number
   backdropOffsetX: number
   backdropOffsetY: number
@@ -121,6 +122,12 @@ export function buildPreviewUrl(ps: PosterState, bp: BadgeParams): string {
   }
   if (ps.selectedLogo && ps.previewPoster?.iso_639_1 === null) {
     params.push(`logo=${encodeURIComponent(ps.selectedLogo.file_path)}`)
+    params.push(`scale=${ps.logoScale}`)
+    params.push(`ox=${ps.logoOffsetX}`)
+    params.push(`oy=${ps.logoOffsetY}`)
+  } else if (ps.previewPoster?.iso_639_1 === null && (ps.selected.title || ps.selected.name)) {
+    // No logo chosen: preview the auto text wordmark the render will use.
+    params.push(`textLogo=${encodeURIComponent(ps.textLogoText?.trim() || ps.selected.title || ps.selected.name || "")}`)
     params.push(`scale=${ps.logoScale}`)
     params.push(`ox=${ps.logoOffsetX}`)
     params.push(`oy=${ps.logoOffsetY}`)

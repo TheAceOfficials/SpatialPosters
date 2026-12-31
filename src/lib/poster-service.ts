@@ -14,6 +14,7 @@ import {
 import { renderGenreBadge, renderRankingBadge, renderExtraBadge, renderQualityBadge } from "./svg-badge"
 import { renderFirstMatchingNetworkLogoBadge, renderFirstMatchingNetworkRawBadge, renderFirstMatchingNetworkLogoBadgeHybrid, renderFirstMatchingNetworkRawBadgeHybrid, type NetworkCandidate } from "./network-svgs"
 import { computeLogoLayout } from "./logo-layout"
+import { renderTextLogoPng } from "./text-logo"
 import fs from "fs"
 import path from "path"
 import { estimateTextWidth, fontFamilyFor } from "./badge-svg-shared"
@@ -77,6 +78,8 @@ export interface GenerationInput {
   logoScale: number | null
   logoOffsetX: number | null
   logoOffsetY: number | null
+  /** Title/custom text for the auto wordmark when no logo image exists. */
+  textLogoText?: string | null
 
   // Badge data sources
   mediaType: "movie" | "tv"
@@ -446,7 +449,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     badgesEnabled, rankingEnabled, genreName, voteAverage, badgeStyle,
     rankingBadgeStyle, badgeGenre, badgeYear, badgeRating, manualQuality, badgeFormat,
     topLight, targetCenter, ribbonSide,
-    logoScale, logoOffsetX, logoOffsetY,
+    logoScale, logoOffsetX, logoOffsetY, textLogoText,
     mediaType, finalRank, animeRankResult,
     mapping, tmdbNetworks, productionCompanies, tmdbStudios,
     tmdbNetworksDetailed, productionCompaniesDetailed,
@@ -499,13 +502,15 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
           ? Promise.resolve(accentOverride)
           : resolveBadgeColors(posterBuf, logoFetch, genreName, posterSrc, logoSrc))
       : Promise.resolve(undefined),
-    logoFetch
+    (logoFetch || textLogoText)
       ? (async () => {
-          const lMeta = await sharp(logoFetch).metadata()
+          const effectiveLogo = logoFetch ?? (await renderTextLogoPng(textLogoText!, Math.round(STD_W * 0.8)))?.png ?? null
+          if (!effectiveLogo) return null
+          const lMeta = await sharp(effectiveLogo).metadata()
           const lw = lMeta.width || 200
           const lh = lMeta.height || 100
           const defScale = Math.min(Math.round(37.5 * lw / lh), 75)
-          const uScale = logoScale ?? defScale
+          const uScale = logoScale ?? (logoFetch ? defScale : 82)
           const uOx = logoOffsetX ?? 0
           const uOy = logoOffsetY ?? 0
           const layout = computeLogoLayout({
@@ -513,7 +518,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
             logoScale: uScale, logoOffsetX: uOx, logoOffsetY: uOy,
             hasBadges: hasGenreBadge,
           })
-          const resized = await resizeLogoCached(logoFetch, layout.width, layout.height, logoSrc)
+          const resized = await resizeLogoCached(effectiveLogo, layout.width, layout.height, logoFetch ? logoSrc : `text-logo:${textLogoText}`)
           const aW = resized.w
           const aH = resized.h
           return { input: resized.input, top: Math.max(0, Math.round(layout.top + (layout.height - aH))), left: Math.round(layout.left + ((layout.width - aW) / 2)), w: aW, h: aH } as const
