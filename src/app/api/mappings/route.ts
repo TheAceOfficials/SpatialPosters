@@ -93,7 +93,6 @@ export async function POST(req: NextRequest) {
         id: parsed.data.tmdbId,
         defaults: await getServerDefaultsReady(),
         mapping: savedMapping,
-        lang: parsed.data.language || "it",
       })
       await fetch(warmUrl, { signal: AbortSignal.timeout(25000) })
     })().catch((error: unknown) => {

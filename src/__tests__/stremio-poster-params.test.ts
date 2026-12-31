@@ -35,7 +35,7 @@ describe("buildStremioPosterSearchParams", () => {
   it("uses production defaults when optional settings are missing", () => {
     const params = buildStremioPosterSearchParams({})
 
-    expect(params.get("lang")).toBe("it")
+    expect(params.get("lang")).toBe("en")
     expect(params.has("badges")).toBe(false)
     expect(params.has("ranking")).toBe(false)
     expect(params.has("be")).toBe(false)
