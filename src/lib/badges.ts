@@ -58,6 +58,28 @@ export function topFadeGradientSVG(pw: number, ph: number): { svg: string; heigh
   return { svg, height }
 }
 
+/**
+ * Subtler top fade used when quality/format badges sit in the top corners:
+ * just enough separation so white badge artwork does not blend into a busy
+ * or bright poster top. Lighter and shorter than the trend-tab fade, and
+ * only composited on dark tops (light tops get black badge artwork, which
+ * a dark fade would fight).
+ */
+export function qualityTopFadeGradientSVG(pw: number, ph: number): { svg: string; height: number } {
+  const height = Math.round(ph * 14 / 100)
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}" height="${height}">
+  <defs>
+    <linearGradient id="qtopfade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.16"/>
+      <stop offset="55%" stop-color="#000000" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="${pw}" height="${height}" fill="url(#qtopfade)"/>
+</svg>`
+  return { svg, height }
+}
+
 export function cinematicVignetteSVG(pw: number, ph: number): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}" height="${ph}">
   <defs>

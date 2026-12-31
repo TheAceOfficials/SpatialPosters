@@ -2,7 +2,7 @@ import fs from "fs"
 import path from "path"
 import { textColorForBg } from "./accent-color"
 import { FONT_FILES, FONT_INTER_REGULAR, FONT_INTER_BOLD, FONT_INTER_BLACK, FONT_SYMBOLS } from "./fonts"
-import { estimateTextWidth, fontFamilyFor, genreBadgeSafePad, genreBadgeSvgDims, genrePillMaxW, buildGenreBarSvg, buildGenrePillSvg, buildGenreTextSvg, buildGenreBorderedSvg, buildGenreGlassSvg, buildRankingBarSvg, buildRankingDefaultSvg, buildRankingPillSvg, buildExtraBarSvg, buildExtraDefaultSvg, buildExtraPillSvg, buildExtraGlassSvg, buildQualityBadgeSvg, escSvg } from "./badge-svg-shared"
+import { estimateTextWidth, fontFamilyFor, genreBadgeSafePad, genreBadgeSvgDims, genrePillMaxW, buildGenreBarSvg, buildGenrePillSvg, buildGenreTextSvg, buildGenreBorderedSvg, buildGenreGlassSvg, buildRankingBarSvg, buildRankingDefaultSvg, buildTrendLeftSvg, buildRankingPillSvg, buildExtraBarSvg, buildExtraDefaultSvg, buildExtraPillSvg, buildExtraGlassSvg, buildQualityBadgeSvg, escSvg } from "./badge-svg-shared"
 import type { GenreParts } from "./badge-svg-shared"
 import type { BadgeStyle, RankingBadgeStyle, ExtraBadgeStyle } from "./badge-styles"
 
@@ -184,7 +184,7 @@ export async function buildExtraBadgeSVG(
   label: string,
   pw: number,
   topLight?: boolean,
-  badgeStyle?: ExtraBadgeStyle | "colored-pill",
+  badgeStyle?: ExtraBadgeStyle | "colored-pill" | "left" | "colored-left",
   accentColor?: string,
 ): Promise<{ png: Buffer; w: number; h: number } | null> {
   const s = badgeStyle || "default"
@@ -192,9 +192,12 @@ export async function buildExtraBadgeSVG(
   // Tab styles (default/colored) match the ranking tab exactly: same larger
   // font size, same shrink-to-fit projection, same muted accent + white
   // semibold text. Bar/pill/vetro keep their established size and colors.
-  const isTabStyle = s === "default" || s === "colored"
-  let finalFs = (isTabStyle ? 22.5 : 21) * pw / 380
-  const projectedW = isTabStyle
+  const isLeftStyle = s === "left" || s === "colored-left"
+  const isTabStyle = s === "default" || s === "colored" || isLeftStyle
+  let finalFs = (isLeftStyle ? 20 : isTabStyle ? 22.5 : 21) * pw / 380
+  const projectedW = isLeftStyle
+    ? estimateTextWidth(label, finalFs) + Math.round(finalFs * 1.64) + Math.round(finalFs * 0.3) * 2
+    : isTabStyle
     ? estimateTextWidth(label, finalFs) + Math.round(finalFs * 3.1) + Math.round(finalFs * 0.35) * 2
     : estimateTextWidth(label, finalFs) + Math.round(finalFs * 2) + Math.round(finalFs * 0.6) * 2
   if (projectedW > maxBadgeW) {
@@ -202,7 +205,7 @@ export async function buildExtraBadgeSVG(
   }
 
   const fs = Math.round(finalFs)
-  const isColored = s === "colored" || s === "colored-pill"
+  const isColored = s === "colored" || s === "colored-pill" || s === "colored-left"
   const isGlass = s === "vetro"
   const bg = isTabStyle && isColored
     ? muteTrendAccent(accentColor)
@@ -220,6 +223,8 @@ export async function buildExtraBadgeSVG(
   let result: { svg: string; w: number; h: number }
   if (s === "bar") {
     result = buildExtraBarSvg(label, pw, fs, fg, bg)
+  } else if (isLeftStyle) {
+    result = buildTrendLeftSvg(label, fs, fg, bg)
   } else if (s === "pill" || s === "colored-pill") {
     result = buildExtraPillSvg(label, fs, fg, bg)
   } else if (isGlass) {
@@ -446,7 +451,7 @@ export async function buildRankingBadgeSVG(
   pw: number,
   label?: string,
   topLight?: boolean,
-  badgeStyle?: RankingBadgeStyle | "colored-pill",
+  badgeStyle?: RankingBadgeStyle | "colored-pill" | "left" | "colored-left",
   accentColor?: string,
   side?: "left" | "right",
   isAnime?: boolean,
@@ -457,15 +462,16 @@ export async function buildRankingBadgeSVG(
   const maxBadgeW = pw - 20
   // Top-center tab styles (default/colored) render slightly larger, like
   // the btttr reference; bar/pill/netflix keep their established size.
-  const isTabStyle = s === "default" || s === "colored"
-  let finalFs = (isTabStyle ? 22.5 : 21) * pw / 380
-  const projectedW = estimateTextWidth(fullText, finalFs) + Math.round(finalFs * 3.1) + Math.round(finalFs * 0.35) * 2
+  const isLeftStyle = s === "left" || s === "colored-left"
+  const isTabStyle = s === "default" || s === "colored" || isLeftStyle
+  let finalFs = (isLeftStyle ? 20 : isTabStyle ? 22.5 : 21) * pw / 380
+  const projectedW = estimateTextWidth(fullText, finalFs) + Math.round(finalFs * (isLeftStyle ? 1.64 : 3.1)) + Math.round(finalFs * 0.35) * 2
   if (projectedW > maxBadgeW) {
     finalFs = Math.max(maxBadgeW / projectedW * finalFs, 10)
   }
 
   const fs = Math.round(finalFs)
-  const isColored = s === "colored" || s === "colored-pill"
+  const isColored = s === "colored" || s === "colored-pill" || s === "colored-left"
   const isNetflix = s === "netflix"
   const bg = isColored
     ? muteTrendAccent(accentColor)
@@ -481,6 +487,8 @@ export async function buildRankingBadgeSVG(
     result = buildNetflixRankBadgeSVG(rank, pw, !!topLight, side, isAnime, periodText)
   } else if (s === "bar") {
     result = buildRankingBarSvg(fullText, pw, fs, fg, bg)
+  } else if (isLeftStyle) {
+    result = buildTrendLeftSvg(fullText, fs, fg, bg)
   } else if (s === "pill" || s === "colored-pill") {
     result = buildRankingPillSvg(fullText, fs, fg, bg)
   } else {
@@ -492,7 +500,7 @@ export async function buildRankingBadgeSVG(
 
 export async function renderRankingBadge(
   rank: number, pw: number, label?: string,
-  topLight?: boolean, badgeStyle?: RankingBadgeStyle | "colored-pill", accentColor?: string, side?: "left" | "right", isAnime?: boolean,
+  topLight?: boolean, badgeStyle?: RankingBadgeStyle | "colored-pill" | "left" | "colored-left", accentColor?: string, side?: "left" | "right", isAnime?: boolean,
 ): Promise<{ png: Buffer; w: number; h: number }> {
   const r = await buildRankingBadgeSVG(rank, pw, label, topLight, badgeStyle, accentColor, side, isAnime)
   if (r) return r
@@ -501,7 +509,7 @@ export async function renderRankingBadge(
 
 export async function renderExtraBadge(
   label: string, pw: number, topLight?: boolean,
-  badgeStyle?: ExtraBadgeStyle | "colored-pill", accentColor?: string,
+  badgeStyle?: ExtraBadgeStyle | "colored-pill" | "left" | "colored-left", accentColor?: string,
 ): Promise<{ png: Buffer; w: number; h: number }> {
   const r = await buildExtraBadgeSVG(label, pw, topLight, badgeStyle, accentColor)
   if (r) return r
