@@ -2,9 +2,34 @@ import { useState, useRef, useEffect, useCallback } from "react"
 import { usePSelector } from "@/lib/context"
 import { useToast } from "@/components/Toast"
 
+// In-memory cache of already-rendered previews (url -> object URL).
+// Re-opening a title or toggling a setting back to a previous state shows
+// the poster instantly instead of re-downloading (and possibly re-rendering
+// server-side). Bounded so blob URLs do not accumulate forever.
+const previewCache = new Map<string, string>()
+const PREVIEW_CACHE_MAX = 24
+
+function cacheGet(url: string): string | undefined {
+  const hit = previewCache.get(url)
+  if (hit) {
+    // Refresh recency for LRU eviction.
+    previewCache.delete(url)
+    previewCache.set(url, hit)
+  }
+  return hit
+}
+
+function cacheSet(url: string, objUrl: string) {
+  previewCache.set(url, objUrl)
+  while (previewCache.size > PREVIEW_CACHE_MAX) {
+    const oldest = previewCache.keys().next().value as string
+    const stale = previewCache.get(oldest)
+    previewCache.delete(oldest)
+    if (stale && stale !== objUrl) URL.revokeObjectURL(stale)
+  }
+}
+
 export function usePosterPreview() {
-  // B2: selettore slice — prima useP() ri-renderizzava il hook (e chi lo usa)
-  // a OGNI aggiornamento del context Pictorium, non solo al cambio previewUrl.
   const previewUrl = usePSelector((v) => v.previewUrl)
   const toast = useToast()
   const toastRef = useRef(toast)
@@ -12,117 +37,85 @@ export function usePosterPreview() {
 
   const [imageError, setImageError] = useState(false)
   const [previewLoading, setPreviewLoading] = useState(false)
-  const [loadProgress, setLoadProgress] = useState(0)
   const [imgSrc, setImgSrc] = useState("")
-  // Bump per far ripartire la fetch: il Retry del preview non può dipendere
-  // solo da previewUrl (invariato dopo un errore), serve un nonce.
+  // Retry nonce: previewUrl does not change after an error, so a bump is
+  // needed to restart the fetch.
   const [retryNonce, setRetryNonce] = useState(0)
-  
-  const xhrRef = useRef<XMLHttpRequest | null>(null)
-  const loadDelayRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const prevObjUrlRef = useRef("")
-  // D6: throttle del progress — gli eventi onprogress di XHR arrivano a decine
-  // al secondo; setLoadProgress a ogni evento ri-renderizza la preview senza
-  // beneficio visivo. Aggiorna solo a step ≥5% (il 100% arriva in onload).
-  const lastProgressRef = useRef(-1)
 
   useEffect(() => {
     setImageError(false)
-    setLoadProgress(0)
-    lastProgressRef.current = 0
     if (!previewUrl) {
-      if (prevObjUrlRef.current) {
-        URL.revokeObjectURL(prevObjUrlRef.current)
-        prevObjUrlRef.current = ""
-      }
       setImgSrc("")
       setPreviewLoading(false)
       return
     }
 
-    // Show loading bar only if request takes >200ms
-    loadDelayRef.current = setTimeout(() => setPreviewLoading(true), 200)
-    
-    // Keep old img visible while new one loads — no flicker
-    const url = previewUrl
+    // Already rendered this exact preview: show it immediately, no spinner,
+    // no network, no server render.
+    const cached = cacheGet(previewUrl)
+    if (cached) {
+      setImgSrc(cached)
+      setPreviewLoading(false)
+      return
+    }
+
+    let cancelled = false
     const xhr = new XMLHttpRequest()
-    xhrRef.current = xhr
-    xhr.open("GET", url, true)
-    xhr.responseType = "blob"
-    
-    xhr.onprogress = (e) => {
-      if (e.lengthComputable) {
-        const pct = Math.round((e.loaded / e.total) * 100)
-        if (lastProgressRef.current < 0 || pct - lastProgressRef.current >= 5 || pct >= 100) {
-          lastProgressRef.current = pct
-          setLoadProgress(pct)
+    // Spinner only if the request actually takes a while (>200ms), so fast
+    // cached/CDN responses never flash a loader. The previous poster stays
+    // visible underneath the whole time (no flicker, no blocking overlay).
+    const loadDelay = setTimeout(() => {
+      if (!cancelled) setPreviewLoading(true)
+    }, 200)
+
+    // Debounce: opening the editor (and dragging sliders) changes previewUrl
+    // several times in quick succession as metadata/accent colors arrive.
+    // Wait for the URL to settle so we fire one render request, not five
+    // aborted ones that still burn server CPU.
+    const debounce = setTimeout(() => {
+      if (cancelled) return
+      xhr.open("GET", previewUrl, true)
+      xhr.responseType = "blob"
+      xhr.onload = () => {
+        clearTimeout(loadDelay)
+        if (cancelled) return
+        if (xhr.status === 200) {
+          const objUrl = URL.createObjectURL(xhr.response as Blob)
+          cacheSet(previewUrl, objUrl)
+          setImgSrc(objUrl)
+          setPreviewLoading(false)
+        } else {
+          setImageError(true)
+          setPreviewLoading(false)
         }
       }
-    }
-    
-    xhr.onload = () => {
-      if (loadDelayRef.current) {
-        clearTimeout(loadDelayRef.current)
-        loadDelayRef.current = null
-      }
-      if (xhr.status === 200) {
-        const blob = xhr.response
-        const objUrl = URL.createObjectURL(blob)
-        if (prevObjUrlRef.current) URL.revokeObjectURL(prevObjUrlRef.current)
-        prevObjUrlRef.current = objUrl
-        setImgSrc(objUrl)
-        setLoadProgress(100)
-        setPreviewLoading(false)
-      } else {
+      xhr.onerror = () => {
+        clearTimeout(loadDelay)
+        if (cancelled) return
         setImageError(true)
         setPreviewLoading(false)
+        toastRef.current.error("Failed to load poster preview")
       }
-    }
-    
-    xhr.onerror = () => {
-      if (loadDelayRef.current) {
-        clearTimeout(loadDelayRef.current)
-        loadDelayRef.current = null
-      }
-      setImageError(true)
-      setPreviewLoading(false)
-      toastRef.current.error("Failed to load poster preview")
-    }
-    
-    xhr.send()
-    
+      xhr.send()
+    }, 150)
+
     return () => {
+      cancelled = true
+      clearTimeout(debounce)
+      clearTimeout(loadDelay)
       xhr.abort()
-      xhrRef.current = null
-      if (loadDelayRef.current) {
-        clearTimeout(loadDelayRef.current)
-        loadDelayRef.current = null
-      }
     }
   }, [previewUrl, retryNonce])
 
-  // Rifà la fetch della preview corrente (usato dal pulsante Retry dopo un errore).
   const retry = useCallback(() => {
+    if (previewUrl) previewCache.delete(previewUrl)
     setRetryNonce((n) => n + 1)
-  }, [])
-
-  // Revoca l'object URL residuo SOLO allo smontaggio. La cleanup dell'effetto
-  // sopra non può revocare: durante il caricamento della nuova preview l'immagine
-  // vecchia deve restare valida (no-flicker).
-  useEffect(() => {
-    return () => {
-      if (prevObjUrlRef.current) {
-        URL.revokeObjectURL(prevObjUrlRef.current)
-        prevObjUrlRef.current = ""
-      }
-    }
-  }, [])
+  }, [previewUrl])
 
   return {
     imageError,
     setImageError,
     previewLoading,
-    loadProgress,
     imgSrc,
     retry,
   }

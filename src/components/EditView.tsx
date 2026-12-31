@@ -83,7 +83,7 @@ export default function EditView() {
     if (selected?.id) setActivePosterTab("clean")
   }, [selected?.id])
 
-  const { imageError, setImageError, previewLoading, loadProgress, imgSrc, retry } = usePosterPreview()
+  const { imageError, setImageError, previewLoading, imgSrc, retry } = usePosterPreview()
 
   const handleSave = useCallback(async () => {
     await saveConfig()
@@ -292,7 +292,6 @@ export default function EditView() {
               <div className="absolute inset-0 z-[1]">
                 <PosterPreview
                   previewLoading={previewLoading}
-                  loadProgress={loadProgress}
                   imageError={imageError}
                   setImageError={setImageError}
                   imgSrc={imgSrc}
@@ -501,8 +500,7 @@ export default function EditView() {
                       <div className="absolute inset-0 z-[1]">
                         <PosterPreview
                           previewLoading={previewLoading}
-                          loadProgress={loadProgress}
-                          imageError={imageError}
+                                  imageError={imageError}
                           setImageError={setImageError}
                           imgSrc={imgSrc}
                           onRetry={retry}
@@ -682,7 +680,6 @@ export default function EditView() {
           <div className="relative max-w-sm w-full aspect-[2/3] max-h-[82vh] rounded-3xl overflow-hidden border border-white/20 shadow-2xl bg-black" onClick={(e) => e.stopPropagation()}>
             <PosterPreview
               previewLoading={previewLoading}
-              loadProgress={loadProgress}
               imageError={imageError}
               setImageError={setImageError}
               imgSrc={imgSrc}

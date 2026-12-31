@@ -5,10 +5,10 @@ import { ImageOff, RefreshCw } from "lucide-react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { useToast } from "@/components/Toast"
+import { Spinner } from "@/components/Spinner"
 
 interface PosterPreviewProps {
   previewLoading: boolean
-  loadProgress: number
   imageError: boolean
   setImageError: (error: boolean) => void
   imgSrc: string
@@ -17,7 +17,6 @@ interface PosterPreviewProps {
 
 export function PosterPreview({
   previewLoading,
-  loadProgress,
   imageError,
   setImageError,
   imgSrc,
@@ -38,11 +37,15 @@ export function PosterPreview({
       <div className="relative aspect-[2/3] select-none pointer-events-none bg-zinc-950/70 overflow-hidden rounded-[1.2rem]">
         {previewUrl ? (
           <>
-            <div className="loading-bar-overlay" style={{ opacity: previewLoading ? 1 : 0, pointerEvents: "none" }} />
-            <div className="loading-bar-container" style={{ opacity: previewLoading ? 1 : 0, transition: "opacity 0.3s ease" }}>
-              <div className="loading-bar-track" style={{ transform: `scaleX(${loadProgress / 100})`, transformOrigin: "left" }} />
-              <span className="loading-bar-text">{loadProgress}%</span>
-            </div>
+            {previewLoading && (
+              <div
+                className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none"
+              >
+                <span className="flex items-center justify-center rounded-full bg-black/45 backdrop-blur-sm p-3">
+                  <Spinner size={30} />
+                </span>
+              </div>
+            )}
             {imgSrc && (
               /* eslint-disable-next-line @next/next/no-img-element -- server-rendered poster */
               <img
