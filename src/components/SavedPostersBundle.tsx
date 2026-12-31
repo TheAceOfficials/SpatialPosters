@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { posterUrl } from "@/lib/utils"
+import { getLang } from "@/lib/i18n"
 import { BookmarkCheck, ArrowRight, Layers, Sparkles } from "lucide-react"
 import type { Mapping } from "@/lib/types"
 
@@ -98,7 +99,7 @@ export function SavedPostersBundle({ onOpenLightbox }: SavedPostersBundleProps) 
               zIndex = 50
             }
 
-            const posterSrc = m.imgbbUrl || `/api/poster/${m.mediaType}/${m.tmdbId}` || (m.posterPath ? posterUrl(m.posterPath, "w342") : null)
+            const posterSrc = `/api/poster/${m.mediaType}/${m.tmdbId}?lang=${getLang() || "en"}`
 
             return (
               <div
