@@ -471,68 +471,47 @@ input[type="range"]::-moz-range-thumb {
   animation: shimmer 1.5s infinite;
 }
 
-.loading-bar-container {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 60%;
-  height: 6px;
-  z-index: 30;
-  overflow: hidden;
-  border-radius: 3px;
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
+/* From Uiverse.io by mrhyddenn - https://uiverse.io/mrhyddenn/black-bullfrog-16
+   MIT License, Copyright (c) mrhyddenn
+   12-blade fading spinner, classes scoped with sp- prefix. Blade color
+   lightened from #69717d for the dark UI. */
+.sp-spinner {
+  font-size: 28px;
+  position: relative;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  flex: none;
 }
 
-.loading-bar-container .loading-bar-text {
+.sp-spinner .sp-spinner-blade {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 10px;
-  font-weight: 700;
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0,0,0,0.8);
-  letter-spacing: 0.05em;
-  user-select: none;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.loading-bar-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 25;
-  background: rgba(0, 0, 0, 0.3);
-  transition: opacity 0.3s ease;
-}
-
-.loading-bar-track {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  left: 0.4629em;
   bottom: 0;
-  overflow: hidden;
-  background: linear-gradient(90deg, var(--color-accent-orange), color-mix(in srgb, var(--color-accent-orange) 70%, white));
-  transition: transform 0.2s ease;
+  width: 0.074em;
+  height: 0.2777em;
+  border-radius: 0.0555em;
+  background-color: transparent;
+  transform-origin: center -0.2222em;
+  animation: sp-spinner-fade 1s infinite linear;
 }
 
-.loading-bar-track::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.3) 50%, transparent 100%);
-  animation: loading-bar-shimmer 1.5s ease-in-out infinite;
-}
+.sp-spinner .sp-spinner-blade:nth-child(1) { animation-delay: 0s; transform: rotate(0deg); }
+.sp-spinner .sp-spinner-blade:nth-child(2) { animation-delay: 0.083s; transform: rotate(30deg); }
+.sp-spinner .sp-spinner-blade:nth-child(3) { animation-delay: 0.166s; transform: rotate(60deg); }
+.sp-spinner .sp-spinner-blade:nth-child(4) { animation-delay: 0.249s; transform: rotate(90deg); }
+.sp-spinner .sp-spinner-blade:nth-child(5) { animation-delay: 0.332s; transform: rotate(120deg); }
+.sp-spinner .sp-spinner-blade:nth-child(6) { animation-delay: 0.415s; transform: rotate(150deg); }
+.sp-spinner .sp-spinner-blade:nth-child(7) { animation-delay: 0.498s; transform: rotate(180deg); }
+.sp-spinner .sp-spinner-blade:nth-child(8) { animation-delay: 0.581s; transform: rotate(210deg); }
+.sp-spinner .sp-spinner-blade:nth-child(9) { animation-delay: 0.664s; transform: rotate(240deg); }
+.sp-spinner .sp-spinner-blade:nth-child(10) { animation-delay: 0.747s; transform: rotate(270deg); }
+.sp-spinner .sp-spinner-blade:nth-child(11) { animation-delay: 0.83s; transform: rotate(300deg); }
+.sp-spinner .sp-spinner-blade:nth-child(12) { animation-delay: 0.913s; transform: rotate(330deg); }
 
-@keyframes loading-bar-shimmer {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(200%); }
+@keyframes sp-spinner-fade {
+  0% { background-color: #c9ced6; }
+  100% { background-color: transparent; }
 }
 
 /* Sfondo pagina — gradiente ambientale adattivo: arancione di default,

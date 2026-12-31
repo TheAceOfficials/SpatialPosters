@@ -12,7 +12,6 @@ const t = (k: string) => k
 
 const BASE_PROPS = {
   previewLoading: false,
-  loadProgress: 0,
   imageError: false,
   setImageError: vi.fn(),
   imgSrc: "",
@@ -53,12 +52,13 @@ describe("PosterPreview", () => {
     expect(img?.getAttribute("src")).toBe("https://example.com/poster.jpg")
   })
 
-  it("shows loading bar when previewLoading is true", () => {
+  it("shows spinner (no fake percentage) when previewLoading is true", () => {
     renderWithCtx(
-      <PosterPreview {...BASE_PROPS} previewLoading loadProgress={45} />,
+      <PosterPreview {...BASE_PROPS} previewLoading />,
       { selected: SELECTED_MOVIE, previewUrl: "https://example.com/preview", t },
     )
-    expect(screen.getByText("45%")).toBeTruthy()
+    expect(screen.getByRole("status", { name: "Loading" })).toBeTruthy()
+    expect(screen.queryByText("0%")).toBeNull()
   })
 
   it("shows error overlay when imageError is true", () => {
