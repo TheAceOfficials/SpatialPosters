@@ -248,7 +248,9 @@ describe("sync", () => {
       ),
     )
     expect(bad.status).toBe(400)
+    expect((await getNoxMediaStatus()).lastError).toContain("resolution")
 
+    // A malformed imdbId is dropped, not fatal, when tmdbId is present.
     const badImdb = await syncRoute(
       post(
         "http://localhost:3000/api/noxmedia/sync",
@@ -256,10 +258,50 @@ describe("sync", () => {
         { authorization: `Bearer ${token}` },
       ),
     )
-    expect(badImdb.status).toBe(400)
+    expect(badImdb.status).toBe(200)
+    expect(await badImdb.json()).toMatchObject({ stored: 1, skipped: 0 })
 
+    // A later successful sync clears the recorded error.
+    expect((await getNoxMediaStatus()).lastError).toBeNull()
+  })
+
+  it("accepts a payload exactly as NoxMedia builds it (IMDb-only titles included)", async () => {
+    const token = await pairAndGetToken()
+    // Fixture mirrors SpatialQuality.kt + SpatialPostersSync.kt: tmdbId is
+    // omitted for IMDb-only titles, imdbId is lowercased, series majority
+    // quality is precomputed, unknown scraped ids can appear.
+    const res = await syncRoute(
+      post(
+        "http://localhost:3000/api/noxmedia/sync",
+        {
+          titles: [
+            { tmdbId: 550, type: "movie", imdbId: "tt0137523", resolution: "4K", format: "DV+HDR10+", fileCount: 2 },
+            { type: "tv", imdbId: "tt0944947", resolution: "1080p", format: "HDR", fileCount: 73 },
+            { tmdbId: 114410, type: "tv", imdbId: "tt13647892", resolution: "1080p", format: "SDR", fileCount: 12 },
+            { tmdbId: 603, type: "movie", imdbId: "603", resolution: "720p", format: "SDR", fileCount: 1 },
+            { type: "movie", resolution: "4K", format: "DV", fileCount: 1 },
+          ],
+        },
+        { authorization: `Bearer ${token}` },
+      ),
+    )
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ stored: 4, skipped: 1 })
+    const byImdb = await detectQuality({ imdbId: "tt0944947" })
+    expect(byImdb.found).toBe(true)
+    expect(byImdb.quality).toMatchObject({ resolution: "1080p", format: "HDR", fileCount: 73 })
     const status = await getNoxMediaStatus()
-    expect(status.lastError).toBeTruthy()
+    expect(status.syncedAt).toBeTruthy()
+    expect(status.stale).toBe(false)
+    expect(status.lastError).toContain("skipped")
+  })
+
+  it("never-synced is not reported as stale", async () => {
+    await pairAndGetToken()
+    const status = await getNoxMediaStatus()
+    expect(status.connected).toBe(true)
+    expect(status.syncedAt).toBeNull()
+    expect(status.stale).toBe(false)
   })
 
   it("rejects more than 5000 titles", async () => {

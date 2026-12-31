@@ -686,5 +686,6 @@
   "ui.noxmediaDetectFoundOne": "From NoxMedia: {resolution} - {format} (1 file)",
   "ui.noxmediaDetectFoundMany": "From NoxMedia: {resolution} - {format} (best of {count} files)",
   "ui.noxmediaDetectStale": "Synced data is over 7 days old - sync again from NoxMedia.",
+  "ui.noxmediaDetectNeverSynced": "No sync has landed yet - open NoxMedia and tap Sync now.",
   "ui.noxmediaDetectError": "Could not load quality from the NoxMedia sync store."
 }
