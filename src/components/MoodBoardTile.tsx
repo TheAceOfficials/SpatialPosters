@@ -104,28 +104,6 @@ export function MoodBoardTile({
           </div>
         )}
 
-        {/* Logo overlay: posizionato sul poster clean con scala e offset */}
-        {m.logoPath && (
-          <div
-            className="absolute inset-x-0 bottom-[7.33%] flex items-center justify-center pointer-events-none"
-            style={{
-              transform: `translate(${m.logoOffsetX ?? 0}%, ${-(m.logoOffsetY ?? 0)}%)`,
-            }}
-          >
-            <div style={{ width: `${m.logoScale ?? 75}%` }}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- TMDB dynamic URL */}
-              <img
-                src={posterUrl(m.logoPath, "w300")}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                className="w-full drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)]"
-                style={{ objectFit: "contain" }}
-              />
-            </div>
-          </div>
-        )}
-
         {/* Hover overlay with metadata */}
         <div
           className="absolute inset-0 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
