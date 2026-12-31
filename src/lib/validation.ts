@@ -58,6 +58,7 @@ export const mappingSchema = z.object({
   autoRotateClean: z.boolean().nullable().optional(),
   excludedPosters: z.array(z.string()).nullable().optional(),
   logoDisabled: z.boolean().nullable().optional(),
+  textLogoText: z.string().max(120).nullable().optional(),
   networkLogo: z.boolean().nullable().optional(),
   ribbonSide: z.enum(["left", "right"]).nullable().optional(),
   networkLogoPath: z.string().nullable().optional(),

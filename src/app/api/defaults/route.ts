@@ -42,6 +42,7 @@ const defaultsSchema = z.object({
   autoRotateClean: z.boolean().optional(),
   disableCleanPosters: z.boolean().optional(),
   defaultLogoFitEnabled: z.boolean().optional(),
+  smartLogoPlacement: z.boolean().optional(),
   networkLogo: z.boolean().optional(),
   ribbonSide: z.enum(["left", "right"]).optional(),
   episodeMetadataSource: z.enum(["tmdb", "tvdb"]).optional(),

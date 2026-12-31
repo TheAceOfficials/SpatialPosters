@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { computeLogoBox, computeLogoLayout, computeLogoOffsetBounds } from "@/lib/logo-layout"
 
 describe("logo layout", () => {
-  it("keeps growing wide logos past the old 25 percent height cap", () => {
+  it("caps logo height at 25 percent of poster height", () => {
     const box = computeLogoBox({
       posterW: 1000,
       posterH: 1500,
@@ -11,10 +11,10 @@ describe("logo layout", () => {
       logoScale: 100,
     })
 
-    expect(box).toEqual({ width: 1000, height: 500 })
+    expect(box).toEqual({ width: 750, height: 375 })
   })
 
-  it("uses the same uncapped logo size for movement bounds", () => {
+  it("uses the same capped logo size for movement bounds", () => {
     const bounds = computeLogoOffsetBounds({
       posterW: 1000,
       posterH: 1500,
@@ -24,9 +24,9 @@ describe("logo layout", () => {
       hasBadges: true,
     })
 
-    expect(bounds.minX).toBe(0)
-    expect(bounds.maxX).toBe(0)
-    expect(bounds.minY).toBe(-810)
+    expect(bounds.minX).toBe(-125)
+    expect(bounds.maxX).toBe(125)
+    expect(bounds.minY).toBe(-935)
     expect(bounds.maxY).toBe(190)
   })
 

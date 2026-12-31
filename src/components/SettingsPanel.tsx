@@ -870,6 +870,17 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
         </div>
         <div className="flex items-center justify-between py-0.5">
           <span className="text-zinc-300 font-medium flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+            {t("ui.smartLogoPlacement")}
+          </span>
+          <Toggle
+            value={ed.defaultSmartLogoPlacement}
+            onChange={ed.setDefaultSmartLogoPlacement}
+            label={t("ui.smartLogoPlacement")}
+          />
+        </div>
+        <div className="flex items-center justify-between py-0.5">
+          <span className="text-zinc-300 font-medium flex items-center gap-1.5">
             <Flame className="w-3.5 h-3.5 text-rose-400" />
             {t("ui.disableCleanPosters")}
           </span>

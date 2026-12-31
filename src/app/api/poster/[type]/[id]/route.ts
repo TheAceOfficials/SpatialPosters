@@ -312,6 +312,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // Block A fa il fetch normale.
   let logoPathBuffer: Buffer | null = null
   let logoPath: string | null = null
+  let textLogoText: string | null = null
   let backdropPath: string | null = null
   let backdropScale = 100
   let backdropOffsetX = 0
@@ -387,6 +388,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   if (queryPoster) {
     posterPath = queryPoster
     logoPath = queryLogo || null
+    textLogoText = logoPath ? null : (req.nextUrl.searchParams.get("textLogo") || req.nextUrl.searchParams.get("title"))
     backdropPath = queryBackdrop || null
     if (queryBackdrop) {
       backdropScale = Number(req.nextUrl.searchParams.get("bscale") || "100")
@@ -423,6 +425,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     const effectiveMappingLogo = isMappingClean && !mapping.logoDisabled ? mapping.logoPath : null
     logoPath = queryLogo || effectiveMappingLogo
     if (!isMappingClean) logoPath = null
+    textLogoText = isMappingClean && !mapping.logoDisabled && !logoPath ? (mapping.textLogoText || mapping.title) : null
     backdropPath = queryBackdrop || mapping?.backdropPath || null
     backdropScale = mapping?.backdropScale ?? 100
     // Fix M5: clamp difensivo anche sui mapping già salvati (pre-bounds zod):
@@ -577,15 +580,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
           log.info("Best-fit: disabled by config", { mediaType, tmdbId })
           posterPath = clean.file_path
         } else {
-          // Nessun logo disponibile: il poster clean senza logo è inutile
-          // (lo spazio è pensato per il logo). Fallback al poster in lingua:
-          // preferita → originale → prima non-clean → clean come ultima spiaggia.
-          const langPoster = images.posters.find((p: TMDBImage) => p.iso_639_1 === preferredLanguage)
-          const origPoster = details.original_language ? images.posters.find((p: TMDBImage) => p.iso_639_1 === details.original_language) : undefined
-          const nonCleanPoster = images.posters.find((p: TMDBImage) => p.iso_639_1 !== null)
-          const fallbackPoster = langPoster || origPoster || nonCleanPoster || clean
-          log.info("No logo — fallback to language poster", { mediaType, tmdbId, poster: fallbackPoster.file_path })
-          posterPath = fallbackPoster.file_path
+          // No TMDB logo: keep the clean poster and render an auto text
+          // wordmark from the (locale) title instead of a language poster
+          // with a printed title.
+          posterPath = clean.file_path
+          textLogoText = details.title || details.name || null
+          log.info("No logo — text logo fallback", { mediaType, tmdbId, poster: clean.file_path })
         }
       } else {
         const langPoster = images.posters.find((p: TMDBImage) => p.iso_639_1 === preferredLanguage)
@@ -1011,7 +1011,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       badgesEnabled, rankingEnabled, genreName, voteAverage, badgeStyle,
       rankingBadgeStyle, badgeGenre, badgeYear, badgeRating, manualQuality, badgeFormat,
       topLight, targetCenter, ribbonSide,
-      logoScale, logoOffsetX, logoOffsetY,
+      logoScale, logoOffsetX, logoOffsetY, textLogoText,
+      smartLogoPlacement: req.nextUrl.searchParams.get("smartLogo") !== "0" && sd.smartLogoPlacement !== false,
       mediaType: mediaType as "movie" | "tv",
       finalRank, animeRankResult, rankingResult,
       mapping, tmdbNetworks, productionCompanies, tmdbStudios,

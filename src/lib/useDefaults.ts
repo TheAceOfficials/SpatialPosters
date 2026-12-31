@@ -28,6 +28,7 @@ export interface DefaultsState {
   defaultAutoRotateClean: boolean
   defaultDisableCleanPosters: boolean
   defaultLogoFitEnabled: boolean
+  defaultSmartLogoPlacement: boolean
   defaultNetworkLogo: boolean
   defaultRibbonSide: RibbonSide
   defaultEpisodeMetadataSource: "tmdb" | "tvdb"
@@ -75,6 +76,7 @@ const DEFAULTS: DefaultsState = {
   defaultAutoRotateClean: false,
   defaultDisableCleanPosters: false,
   defaultLogoFitEnabled: true,
+  defaultSmartLogoPlacement: true,
   defaultNetworkLogo: true,
   defaultRibbonSide: "left",
   defaultEpisodeMetadataSource: "tmdb",
@@ -137,6 +139,8 @@ interface StoredDefaults {
   defaultDisableCleanPosters?: boolean
   disableCleanPosters?: boolean
   defaultLogoFitEnabled?: boolean
+  defaultSmartLogoPlacement?: boolean
+  smartLogoPlacement?: boolean
   defaultNetworkLogo?: boolean
   defaultRibbonSide?: RibbonSide
   ribbonSide?: RibbonSide
@@ -186,6 +190,7 @@ function buildFromStored(d: StoredDefaults | null): DefaultsState {
     defaultAutoRotateClean: d.defaultAutoRotateClean ?? d.autoRotateClean ?? false,
     defaultDisableCleanPosters: d.defaultDisableCleanPosters ?? d.disableCleanPosters ?? false,
     defaultLogoFitEnabled: d.defaultLogoFitEnabled ?? true,
+    defaultSmartLogoPlacement: d.defaultSmartLogoPlacement ?? d.smartLogoPlacement ?? true,
     defaultNetworkLogo: d.defaultNetworkLogo ?? d.networkLogo ?? true,
     defaultRibbonSide: d.defaultRibbonSide ?? d.ribbonSide ?? "left",
     defaultEpisodeMetadataSource: d.defaultEpisodeMetadataSource ?? d.episodeMetadataSource ?? "tmdb",
@@ -239,6 +244,7 @@ function defaultsToPayload(d: DefaultsState): Record<string, unknown> {
     autoRotateClean: d.defaultAutoRotateClean,
     disableCleanPosters: d.defaultDisableCleanPosters,
     defaultLogoFitEnabled: d.defaultLogoFitEnabled,
+    smartLogoPlacement: d.defaultSmartLogoPlacement,
     networkLogo: d.defaultNetworkLogo,
     ribbonSide: d.defaultRibbonSide,
     episodeMetadataSource: d.defaultEpisodeMetadataSource,
@@ -280,6 +286,7 @@ const SERVER_TO_DEFAULT_KEY: Record<string, string> = {
   episodeMetadataSource: "defaultEpisodeMetadataSource",
   region: "defaultRegion",
   disabledBadgeCategories: "defaultDisabledBadgeCategories",
+  smartLogoPlacement: "defaultSmartLogoPlacement",
 }
 
 export function mergeServerDefaults(

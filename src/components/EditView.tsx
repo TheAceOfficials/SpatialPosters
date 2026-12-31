@@ -99,6 +99,7 @@ export default function EditView() {
       logoScale: ed.logoScale,
       logoOffsetX: ed.logoOffsetX,
       logoOffsetY: ed.logoOffsetY,
+      textLogoText: ed.textLogoText,
       backdropScale: ed.backdropScale,
       backdropOffsetX: ed.backdropOffsetX,
       backdropOffsetY: ed.backdropOffsetY,

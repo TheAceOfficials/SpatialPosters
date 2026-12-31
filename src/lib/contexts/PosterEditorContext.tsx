@@ -86,6 +86,8 @@ export interface PosterEditorCtx {
   setDefaultDisableCleanPosters: (v: boolean | ((prev: boolean) => boolean)) => void
   defaultLogoFitEnabled: boolean
   setDefaultLogoFitEnabled: (v: boolean | ((prev: boolean) => boolean)) => void
+  defaultSmartLogoPlacement: boolean
+  setDefaultSmartLogoPlacement: (v: boolean | ((prev: boolean) => boolean)) => void
   defaultNetworkLogo: boolean
   setDefaultNetworkLogo: (v: boolean | ((prev: boolean) => boolean)) => void
   defaultRibbonSide: "left" | "right"
@@ -119,6 +121,8 @@ export interface PosterEditorCtx {
   setLogoOffsetY: (v: number | ((prev: number) => number)) => void
   logoDisabled: boolean
   setLogoDisabled: (v: boolean | ((prev: boolean) => boolean)) => void
+  textLogoText: string
+  setTextLogoText: (v: string | ((prev: string) => string)) => void
   // ---- Backdrop ----
   backdrops: TMDBImage[]
   setBackdrops: (v: TMDBImage[] | ((prev: TMDBImage[]) => TMDBImage[])) => void
@@ -170,6 +174,7 @@ export function PosterEditorProvider({
   const [logoOffsetX, setLogoOffsetX] = useState(0)
   const [logoOffsetY, setLogoOffsetY] = useState(0)
   const [logoDisabled, setLogoDisabled] = useState(false)
+  const [textLogoText, setTextLogoText] = useState("")
 
   // ---- Backdrop state ----
   const [backdrops, setBackdrops] = useState<TMDBImage[]>([])
@@ -198,7 +203,7 @@ export function PosterEditorProvider({
     defaultBlurEnabled, defaultBlurIntensity, defaultBlurFade, defaultBlurDarkness,
     defaultGradientHeight, defaultGlobalBadges, defaultRankingBadges,
     defaultBadgeGenre, defaultBadgeYear, defaultBadgeRating, defaultManualQuality, defaultBadgeFormat, defaultRatingSources,
-    defaultAutoRotateClean, defaultDisableCleanPosters, defaultLogoFitEnabled, defaultNetworkLogo, defaultRibbonSide,
+    defaultAutoRotateClean, defaultDisableCleanPosters, defaultLogoFitEnabled, defaultSmartLogoPlacement, defaultNetworkLogo, defaultRibbonSide,
     episodeMetadataSource, defaultEpisodeMetadataSource,
     region, defaultRegion, defaultDisabledBadgeCategories,
     loadDefaultsToState, update,
@@ -384,6 +389,11 @@ export function PosterEditorProvider({
       const next = typeof v === "function" ? v(defaultLogoFitEnabled) : v
       update({ defaultLogoFitEnabled: next })
     }, [defaultLogoFitEnabled, update])
+  const setDefaultSmartLogoPlacement = useCallback(
+    (v: boolean | ((prev: boolean) => boolean)) => {
+      const next = typeof v === "function" ? v(defaultSmartLogoPlacement) : v
+      update({ defaultSmartLogoPlacement: next })
+    }, [defaultSmartLogoPlacement, update])
   const setDefaultNetworkLogo = useCallback(
     (v: boolean | ((prev: boolean) => boolean)) => {
       const next = typeof v === "function" ? v(defaultNetworkLogo) : v
@@ -493,6 +503,8 @@ export function PosterEditorProvider({
       setDefaultDisableCleanPosters,
       defaultLogoFitEnabled,
       setDefaultLogoFitEnabled,
+      defaultSmartLogoPlacement,
+      setDefaultSmartLogoPlacement,
       defaultNetworkLogo,
       setDefaultNetworkLogo,
       defaultRibbonSide,
@@ -524,6 +536,8 @@ export function PosterEditorProvider({
       setLogoOffsetY,
       logoDisabled,
       setLogoDisabled,
+      textLogoText,
+      setTextLogoText,
 
       // Backdrop
       backdrops,
@@ -589,6 +603,7 @@ export function PosterEditorProvider({
 
       defaultAutoRotateClean, setDefaultAutoRotateClean,
       defaultLogoFitEnabled, setDefaultLogoFitEnabled,
+      defaultSmartLogoPlacement, setDefaultSmartLogoPlacement,
       defaultNetworkLogo, setDefaultNetworkLogo,
       defaultRibbonSide, setDefaultRibbonSide,
       loadDefaultsToState,

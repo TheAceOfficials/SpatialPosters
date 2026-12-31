@@ -652,5 +652,9 @@
   "ui.badgeCategoryGroupStatus": "Series status",
   "ui.badgeCategoryGroupAcclaim": "Acclaim",
   "ui.badgeCategoryGroupStory": "Story & identity",
-  "ui.badgeCategoryGroupExtra": "Extra picks"
+  "ui.badgeCategoryGroupExtra": "Extra picks",
+  "ui.textLogoLabel": "Text logo",
+  "ui.textLogoPlaceholder": "Leave empty to use the title",
+  "ui.textLogoHint": "Used automatically when no logo is available for this title.",
+  "ui.smartLogoPlacement": "Smart logo placement"
 }

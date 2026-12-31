@@ -29,6 +29,8 @@ export interface ServerDefaults {
   autoRotateClean?: boolean
   disableCleanPosters?: boolean
   defaultLogoFitEnabled?: boolean
+  /** Face-aware logo placement (default ON). */
+  smartLogoPlacement?: boolean
   networkLogo?: boolean
   ribbonSide?: "left" | "right"
   episodeMetadataSource?: "tmdb" | "tvdb"

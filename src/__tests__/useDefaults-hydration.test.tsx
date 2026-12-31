@@ -38,6 +38,7 @@ const USER_SAVED = {
   ratingSources: ["imdb", "tmdb"],
   autoRotateClean: false,
   defaultLogoFitEnabled: true,
+  smartLogoPlacement: true,
   networkLogo: true,
   ribbonSide: "left",
   episodeMetadataSource: "tvdb",
