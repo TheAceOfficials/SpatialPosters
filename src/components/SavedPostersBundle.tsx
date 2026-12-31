@@ -136,25 +136,6 @@ export function SavedPostersBundle({ onOpenLightbox }: SavedPostersBundleProps) 
                   </div>
                 )}
 
-                {/* Logo Overlay */}
-                {m.logoPath && (
-                  <div
-                    className="absolute inset-x-0 bottom-[10%] flex items-center justify-center pointer-events-none p-2"
-                    style={{
-                      transform: `translate(${m.logoOffsetX ?? 0}%, ${-(m.logoOffsetY ?? 0)}%)`,
-                    }}
-                  >
-                    <div style={{ width: `${m.logoScale ?? 75}%` }}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={posterUrl(m.logoPath, "w300")}
-                        alt=""
-                        className="w-full drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)] object-contain"
-                      />
-                    </div>
-                  </div>
-                )}
-
                 {/* Hover Details Overlay */}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent opacity-0 group-hover/card:opacity-100 transition-opacity duration-300 p-3.5 flex flex-col justify-end">
                   <p className="text-xs font-bold text-white truncate drop-shadow-md">{m.title}</p>

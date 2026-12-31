@@ -174,27 +174,6 @@ export function PosterLightbox({
                 className="w-full h-full object-cover"
                 onError={() => { if (!imgFailed) setImgFailed(true) }}
               />
-              {/* Logo overlay */}
-              {mapping.logoPath && (
-                <div
-                  className="absolute inset-x-0 bottom-[16%] flex items-center justify-center pointer-events-none"
-                  style={{
-                    transform: `translate(${mapping.logoOffsetX ?? 0}%, ${-(mapping.logoOffsetY ?? 0)}%)`,
-                  }}
-                >
-                  <div style={{ width: `${mapping.logoScale ?? 75}%` }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- TMDB dynamic URL */}
-                    <img
-                      src={posterUrlFn(mapping.logoPath, "w500")}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]"
-                      style={{ objectFit: "contain" }}
-                    />
-                  </div>
-                </div>
-              )}
               {/* Gradient overlay for text readability */}
               <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/85 via-black/35 to-transparent pointer-events-none" />
             </>
