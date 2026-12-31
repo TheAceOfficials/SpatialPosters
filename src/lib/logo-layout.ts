@@ -44,12 +44,15 @@ export function computeLogoBox(input: LogoBoxInput): LogoBox {
   const scalePct = Math.max(input.logoScale, 10) / 100
   const targetW = Math.min(Math.round(posterW * scalePct), posterW)
   const targetH = Math.round(logoH * (targetW / logoW))
-  if (targetH <= posterH) return { width: targetW, height: targetH }
+  // Cap logo height at 25% of poster height so squarish logos do not
+  // balloon over the artwork (and the face zone).
+  const maxH = Math.round(posterH * 0.25)
+  if (targetH <= maxH) return { width: targetW, height: targetH }
 
-  const ratio = posterH / targetH
+  const ratio = maxH / targetH
   return {
     width: Math.max(Math.round(targetW * ratio), 1),
-    height: posterH,
+    height: maxH,
   }
 }
 

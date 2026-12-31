@@ -33,6 +33,7 @@ export function saveDefaultsDetailed(p: { selected: SpatialCtx["selected"]; mapp
     gradientHeight: ed.defaultGradientHeight,
     autoRotateClean: ed.defaultAutoRotateClean,
     defaultLogoFitEnabled: ed.defaultLogoFitEnabled,
+    smartLogoPlacement: ed.defaultSmartLogoPlacement,
     defaultNetworkLogo: ed.defaultNetworkLogo,
     defaultRibbonSide: ed.defaultRibbonSide,
     defaultEpisodeMetadataSource: ed.defaultEpisodeMetadataSource,

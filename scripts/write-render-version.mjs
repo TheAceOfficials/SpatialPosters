@@ -42,6 +42,7 @@ const RENDER_FILES = [
   "src/lib/subgenres.ts",
   "src/lib/svg-badge.ts",
   "src/lib/text-logo.ts",
+  "src/lib/logo-placement.ts",
   "src/assets/fonts/Inter-Black.ttf",
   "src/assets/fonts/Inter-Bold.ttf",
   "src/assets/fonts/Inter-Regular.ttf",

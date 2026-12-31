@@ -86,6 +86,8 @@ export interface PosterEditorCtx {
   setDefaultDisableCleanPosters: (v: boolean | ((prev: boolean) => boolean)) => void
   defaultLogoFitEnabled: boolean
   setDefaultLogoFitEnabled: (v: boolean | ((prev: boolean) => boolean)) => void
+  defaultSmartLogoPlacement: boolean
+  setDefaultSmartLogoPlacement: (v: boolean | ((prev: boolean) => boolean)) => void
   defaultNetworkLogo: boolean
   setDefaultNetworkLogo: (v: boolean | ((prev: boolean) => boolean)) => void
   defaultRibbonSide: "left" | "right"
@@ -201,7 +203,7 @@ export function PosterEditorProvider({
     defaultBlurEnabled, defaultBlurIntensity, defaultBlurFade, defaultBlurDarkness,
     defaultGradientHeight, defaultGlobalBadges, defaultRankingBadges,
     defaultBadgeGenre, defaultBadgeYear, defaultBadgeRating, defaultManualQuality, defaultBadgeFormat, defaultRatingSources,
-    defaultAutoRotateClean, defaultDisableCleanPosters, defaultLogoFitEnabled, defaultNetworkLogo, defaultRibbonSide,
+    defaultAutoRotateClean, defaultDisableCleanPosters, defaultLogoFitEnabled, defaultSmartLogoPlacement, defaultNetworkLogo, defaultRibbonSide,
     episodeMetadataSource, defaultEpisodeMetadataSource,
     region, defaultRegion, defaultDisabledBadgeCategories,
     loadDefaultsToState, update,
@@ -387,6 +389,11 @@ export function PosterEditorProvider({
       const next = typeof v === "function" ? v(defaultLogoFitEnabled) : v
       update({ defaultLogoFitEnabled: next })
     }, [defaultLogoFitEnabled, update])
+  const setDefaultSmartLogoPlacement = useCallback(
+    (v: boolean | ((prev: boolean) => boolean)) => {
+      const next = typeof v === "function" ? v(defaultSmartLogoPlacement) : v
+      update({ defaultSmartLogoPlacement: next })
+    }, [defaultSmartLogoPlacement, update])
   const setDefaultNetworkLogo = useCallback(
     (v: boolean | ((prev: boolean) => boolean)) => {
       const next = typeof v === "function" ? v(defaultNetworkLogo) : v
@@ -496,6 +503,8 @@ export function PosterEditorProvider({
       setDefaultDisableCleanPosters,
       defaultLogoFitEnabled,
       setDefaultLogoFitEnabled,
+      defaultSmartLogoPlacement,
+      setDefaultSmartLogoPlacement,
       defaultNetworkLogo,
       setDefaultNetworkLogo,
       defaultRibbonSide,
@@ -594,6 +603,7 @@ export function PosterEditorProvider({
 
       defaultAutoRotateClean, setDefaultAutoRotateClean,
       defaultLogoFitEnabled, setDefaultLogoFitEnabled,
+      defaultSmartLogoPlacement, setDefaultSmartLogoPlacement,
       defaultNetworkLogo, setDefaultNetworkLogo,
       defaultRibbonSide, setDefaultRibbonSide,
       loadDefaultsToState,

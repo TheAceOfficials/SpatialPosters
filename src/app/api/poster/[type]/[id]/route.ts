@@ -1012,6 +1012,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       rankingBadgeStyle, badgeGenre, badgeYear, badgeRating, manualQuality, badgeFormat,
       topLight, targetCenter, ribbonSide,
       logoScale, logoOffsetX, logoOffsetY, textLogoText,
+      smartLogoPlacement: req.nextUrl.searchParams.get("smartLogo") !== "0" && sd.smartLogoPlacement !== false,
       mediaType: mediaType as "movie" | "tv",
       finalRank, animeRankResult, rankingResult,
       mapping, tmdbNetworks, productionCompanies, tmdbStudios,
