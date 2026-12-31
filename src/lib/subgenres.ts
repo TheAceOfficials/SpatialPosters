@@ -183,7 +183,7 @@ export interface SubGenreMatch {
 export function getAllSubGenreMatches(keywords: string[], locale = "it"): SubGenreMatch[] {
   if (!keywords || !keywords.length) return []
   const normalized = keywords.map((k) => k.toLowerCase().trim())
-  const lang = (locale || "it").slice(0, 2)
+  const lang = (locale || "en").slice(0, 2)
   const out: SubGenreMatch[] = []
   for (const sub of SUB_GENRES) {
     const hit = sub.exact

@@ -187,7 +187,7 @@ export function resolvePosterRenderConfig(input: PosterRenderConfigInput): Poste
   // della richiesta — prima un customBadge "__badge.anime" dal config token
   // arrivava letterale al renderer (la preview invece la risolveva → desync).
   const rawExtra = q.get("extra") || configOverride?.customBadge || null
-  const queryExtra = rawExtra ? resolveLabelFor(rawExtra, input.lang || "it") : null
+  const queryExtra = rawExtra ? resolveLabelFor(rawExtra, input.lang || "en") : null
   const rawNetLogo = q.get("netLogo")
   const networkLogo: boolean = rawNetLogo !== null
     ? rawNetLogo !== "0"
