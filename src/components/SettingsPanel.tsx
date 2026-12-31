@@ -14,6 +14,7 @@ import { UI_RATING_SOURCES } from "@/lib/ratings"
 import { BADGE_CATEGORIES } from "@/lib/badge-categories"
 import { REGIONS } from "@/lib/regions"
 import { RatingSourceIcon } from "@/components/RatingSourceIcon"
+import { NoxMediaSettingsSection, NoxMediaStatusRow } from "@/components/NoxMediaSettings"
 import {
   Star,
   Trophy,
@@ -898,6 +899,9 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
           <Toggle value={uiAccent} onChange={setUiAccent} label={t("ui.uiAccentDynamic")} />
         </div>
       </div>
+
+      {/* NoxMedia quality sync */}
+      <NoxMediaSettingsSection />
     </div>
   )
 
@@ -958,6 +962,7 @@ export function SettingsPanel({ setSettingsOpen, exportData, importData, mobile,
               : "1-Click"}
           </span>
         </div>
+        <NoxMediaStatusRow />
         <div className="grid grid-cols-2 gap-2 pt-1">
           <button
             type="button"

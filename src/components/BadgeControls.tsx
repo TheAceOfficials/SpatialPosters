@@ -1,7 +1,7 @@
 "use client"
 
-import { useState } from "react"
-import { Check, XCircle, Ruler, Cloud, Minus, Circle, ChevronDown, Star, Trophy, Tv, Flame, Sparkles, Palette, Layers } from "lucide-react"
+import { useEffect, useState } from "react"
+import { Check, XCircle, Ruler, Cloud, Minus, Circle, ChevronDown, Star, Trophy, Tv, Flame, Sparkles, Palette, Layers, ScanSearch } from "lucide-react"
 import { usePSelector } from "@/lib/context"
 import { useT } from "@/lib/contexts/TranslationContext"
 import { usePosterEditor } from "@/lib/contexts/PosterEditorContext"
@@ -34,6 +34,14 @@ export function BadgeControls() {
   const [sourcesOpen, setSourcesOpen] = useState(false)
   const [editingValue, setEditingValue] = useState<string | null>(null)
   const [editText, setEditText] = useState("")
+  const [detectBusy, setDetectBusy] = useState(false)
+  const [detectNote, setDetectNote] = useState<{ kind: "found" | "not-found" | "not-connected" | "error"; text: string; stale?: boolean } | null>(null)
+
+  // A detect note belongs to one title; clear it when the editor moves on.
+  const selectedKey = selected ? `${selected.media_type}:${selected.id}` : null
+  useEffect(() => {
+    setDetectNote(null)
+  }, [selectedKey])
 
   if (!selected) return null
 
@@ -129,6 +137,48 @@ export function BadgeControls() {
   })()
   const customBadgeValue = matchBadgeOptionValue(badgeOptions, ed.customBadge, t) ?? ed.customBadge
   const savedMissingBadge = ed.customBadge && !matchBadgeOptionValue(badgeOptions, ed.customBadge, t) ? ed.customBadge : null
+
+  // Detect real quality from the last NoxMedia sync snapshot. Fills the same
+  // manualQuality/badgeFormat fields the dropdowns edit, so the user can
+  // tweak and save the mapping exactly as with a manual selection.
+  const detectFromNoxMedia = async () => {
+    setDetectBusy(true)
+    try {
+      const params = new URLSearchParams({
+        tmdbId: String(selected.id),
+        type: selected.media_type === "tv" ? "tv" : "movie",
+      })
+      const imdbId = selected.imdb_id || metaInfo.imdb_id
+      if (imdbId) params.set("imdbId", imdbId)
+      const res = await fetch(`/api/noxmedia/detect?${params.toString()}`)
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = (await res.json()) as {
+        connected: boolean
+        stale: boolean
+        found: boolean
+        quality: { resolution: string; format: string; fileCount: number; manualQuality: string; badgeFormat: string } | null
+      }
+      if (!data.connected) {
+        setDetectNote({ kind: "not-connected", text: t("ui.noxmediaDetectNotConnected") })
+      } else if (!data.found || !data.quality) {
+        setDetectNote({ kind: "not-found", text: t("ui.noxmediaDetectNotFound"), stale: data.stale })
+      } else {
+        ed.setManualQuality(data.quality.manualQuality)
+        ed.setBadgeFormat(data.quality.badgeFormat)
+        setDetectNote({
+          kind: "found",
+          text: data.quality.fileCount === 1
+            ? t("ui.noxmediaDetectFoundOne", { resolution: data.quality.resolution, format: data.quality.format })
+            : t("ui.noxmediaDetectFoundMany", { resolution: data.quality.resolution, format: data.quality.format, count: data.quality.fileCount }),
+          stale: data.stale,
+        })
+      }
+    } catch {
+      setDetectNote({ kind: "error", text: t("ui.noxmediaDetectError") })
+    } finally {
+      setDetectBusy(false)
+    }
+  }
 
   return (
     <div className="space-y-3.5 text-xs">
@@ -313,6 +363,33 @@ export function BadgeControls() {
                 <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
               </div>
             </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <button
+              type="button"
+              disabled={detectBusy}
+              onClick={() => void detectFromNoxMedia()}
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 active:scale-[0.98] transition-all border border-sky-500/20 cursor-pointer disabled:opacity-50"
+            >
+              <ScanSearch className="w-3.5 h-3.5" />
+              {detectBusy ? t("ui.noxmediaDetecting") : t("ui.noxmediaDetect")}
+            </button>
+            {detectNote && (
+              <p
+                role="status"
+                className={`text-[11px] leading-tight ${
+                  detectNote.kind === "found"
+                    ? "text-emerald-300"
+                    : detectNote.kind === "error"
+                      ? "text-rose-300"
+                      : "text-amber-300"
+                }`}
+              >
+                {detectNote.text}
+                {detectNote.stale && <> {t("ui.noxmediaDetectStale")}</>}
+              </p>
+            )}
           </div>
 
           <div className="flex items-center justify-between gap-2 min-w-0">

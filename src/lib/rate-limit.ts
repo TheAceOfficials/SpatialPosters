@@ -53,6 +53,15 @@ const limits: Record<string, BucketConfig> = {
   // che l'endpoint venga usato come generatore massivo.
   config:   { maxTokens: 30, refillRate: 3,  refillWindow: 1000 },
   defaults: { maxTokens: 30, refillRate: 3,  refillWindow: 1000 },
+  // NoxMedia pairing: 8-digit codes, attempts strictly limited (the code
+  // also invalidates itself after 10 failed attempts, see
+  // noxmedia-quality.ts). Burst 10, then 1 attempt every 6s.
+  "noxmedia-pair": { maxTokens: 10, refillRate: 1, refillWindow: 6000 },
+  // NoxMedia sync: full-library push, rare by nature (manual / after a
+  // scan). Small burst, refill 1 every 2s.
+  "noxmedia-sync": { maxTokens: 30, refillRate: 1, refillWindow: 2000 },
+  // NoxMedia settings/status/detect (PIN-guarded): light reads.
+  noxmedia: { maxTokens: 60, refillRate: 6, refillWindow: 1000 },
 }
 
 function memoryRateLimit(bucketKey: string, cfg: BucketConfig, now: number): { ok: boolean; retAfter: number } {
