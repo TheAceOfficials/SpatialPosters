@@ -35,7 +35,7 @@ export function BadgeControls() {
   const [editingValue, setEditingValue] = useState<string | null>(null)
   const [editText, setEditText] = useState("")
   const [detectBusy, setDetectBusy] = useState(false)
-  const [detectNote, setDetectNote] = useState<{ kind: "found" | "not-found" | "not-connected" | "error"; text: string; stale?: boolean } | null>(null)
+  const [detectNote, setDetectNote] = useState<{ kind: "found" | "not-found" | "not-connected" | "error"; text: string; stale?: boolean; neverSynced?: boolean } | null>(null)
 
   // A detect note belongs to one title; clear it when the editor moves on.
   const selectedKey = selected ? `${selected.media_type}:${selected.id}` : null
@@ -155,13 +155,14 @@ export function BadgeControls() {
       const data = (await res.json()) as {
         connected: boolean
         stale: boolean
+        syncedAt: string | null
         found: boolean
         quality: { resolution: string; format: string; fileCount: number; manualQuality: string; badgeFormat: string } | null
       }
       if (!data.connected) {
         setDetectNote({ kind: "not-connected", text: t("ui.noxmediaDetectNotConnected") })
       } else if (!data.found || !data.quality) {
-        setDetectNote({ kind: "not-found", text: t("ui.noxmediaDetectNotFound"), stale: data.stale })
+        setDetectNote({ kind: "not-found", text: t("ui.noxmediaDetectNotFound"), stale: data.stale, neverSynced: !data.syncedAt })
       } else {
         ed.setManualQuality(data.quality.manualQuality)
         ed.setBadgeFormat(data.quality.badgeFormat)
@@ -171,6 +172,7 @@ export function BadgeControls() {
             ? t("ui.noxmediaDetectFoundOne", { resolution: data.quality.resolution, format: data.quality.format })
             : t("ui.noxmediaDetectFoundMany", { resolution: data.quality.resolution, format: data.quality.format, count: data.quality.fileCount }),
           stale: data.stale,
+          neverSynced: !data.syncedAt,
         })
       }
     } catch {
@@ -387,7 +389,7 @@ export function BadgeControls() {
                 }`}
               >
                 {detectNote.text}
-                {detectNote.stale && <> {t("ui.noxmediaDetectStale")}</>}
+                {detectNote.neverSynced ? <> {t("ui.noxmediaDetectNeverSynced")}</> : detectNote.stale && <> {t("ui.noxmediaDetectStale")}</>}
               </p>
             )}
           </div>

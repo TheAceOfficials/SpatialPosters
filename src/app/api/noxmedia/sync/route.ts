@@ -4,7 +4,7 @@ import { readJsonBody, BodyTooLargeError } from "@/lib/read-body"
 import {
   SYNC_MAX_BODY_BYTES,
   isSyncTokenValid,
-  noxMediaSyncSchema,
+  parseSyncPayload,
   recordSyncError,
   syncTitles,
 } from "@/lib/noxmedia-quality"
@@ -45,17 +45,27 @@ export async function POST(req: NextRequest) {
     await recordSyncError(token, "Sync sent invalid JSON")
     return Response.json({ error: "Invalid JSON body" }, { status: 400 })
   }
-  const parsed = noxMediaSyncSchema.safeParse(body)
-  if (!parsed.success) {
-    await recordSyncError(token, "Sync payload failed validation")
-    return Response.json(
-      { error: "Validation failed", details: parsed.error.flatten() },
-      { status: 400 },
-    )
+  const parsed = parseSyncPayload(body)
+  if (!parsed.ok) {
+    await recordSyncError(token, `Sync payload failed validation (${parsed.error})`)
+    return Response.json({ error: "Validation failed", details: parsed.error }, { status: 400 })
   }
-  const result = await syncTitles(token, parsed.data.titles)
+  const { titles, skipped, firstError } = parsed.parsed
+  if (titles.length === 0 && skipped > 0) {
+    // Every entry was unusable: surface the failing field instead of
+    // wiping the stored library with an empty snapshot.
+    await recordSyncError(token, `Sync payload failed validation (${firstError})`)
+    return Response.json({ error: "Validation failed", details: firstError }, { status: 400 })
+  }
+  const result = await syncTitles(token, titles)
   if (!result.ok) {
     return Response.json({ error: result.error }, { status: result.status })
   }
-  return Response.json({ stored: result.stored, syncedAt: result.syncedAt })
+  if (skipped > 0) {
+    await recordSyncError(
+      token,
+      `Synced with ${skipped} title(s) skipped (${firstError})`,
+    )
+  }
+  return Response.json({ stored: result.stored, skipped, syncedAt: result.syncedAt })
 }

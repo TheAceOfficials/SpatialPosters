@@ -37,7 +37,8 @@ export type NoxMediaFormat = (typeof NOXMEDIA_FORMATS)[number]
 export type NoxMediaMediaType = "movie" | "tv"
 
 export interface NoxMediaTitleQuality {
-  tmdbId: number
+  /** Absent for IMDb-only library titles (NoxMedia sends those without a TMDB id). */
+  tmdbId?: number
   type: NoxMediaMediaType
   imdbId?: string
   resolution: NoxMediaResolution
@@ -55,23 +56,124 @@ export const STALE_AFTER_MS = 7 * 24 * 60 * 60 * 1000
 // Unknown fields are stripped by zod's default object behaviour, so anything
 // NoxMedia (or an attacker with a token) adds beyond this schema is dropped
 // and never persisted.
-export const noxMediaTitleSchema = z.object({
-  tmdbId: z.number().int().positive().max(100_000_000),
-  type: z.enum(["movie", "tv"]),
-  imdbId: z
-    .string()
-    .regex(/^tt\d{7,10}$/)
-    .nullable()
-    .optional()
-    .transform((v) => v ?? undefined),
-  resolution: z.enum(NOXMEDIA_RESOLUTIONS),
-  format: z.enum(NOXMEDIA_FORMATS),
-  fileCount: z.number().int().min(1).max(100_000),
-})
+//
+// The schema is deliberately tolerant about the shapes NoxMedia really
+// sends: IMDb-only titles arrive without a tmdbId, ids may be malformed in
+// a scraped library, and enum casing can drift. One bad title must never
+// reject the whole library sync (that is exactly how the first real sync
+// failed), so parseSyncPayload validates per title and skips bad entries.
+const IMDB_ID_RE = /^tt\d{7,10}$/
+
+function normalizeResolution(value: unknown): unknown {
+  if (typeof value !== "string") return value
+  const v = value.trim().toLowerCase()
+  if (v === "4k" || v === "2160p" || v === "uhd") return "4K"
+  if (v === "1440p" || v === "2k" || v === "qhd") return "1440p"
+  if (v === "1080p" || v === "fhd") return "1080p"
+  if (v === "720p" || v === "hd") return "720p"
+  if (v === "sd" || v === "480p" || v === "576p" || v === "540p" || v === "360p") return "SD"
+  return value
+}
+
+function normalizeFormat(value: unknown): unknown {
+  if (typeof value !== "string") return value
+  const v = value.trim().toUpperCase().replace(/[\s_]+/g, "")
+  const known: Record<string, NoxMediaFormat> = {
+    "DV+HDR10+": "DV+HDR10+",
+    "DV+HDR10": "DV+HDR10",
+    "DV+HDR": "DV+HDR",
+    DV: "DV",
+    DOLBYVISION: "DV",
+    "HDR10+": "HDR10+",
+    HDR10: "HDR",
+    HDR: "HDR",
+    SDR: "SDR",
+  }
+  return known[v] ?? value
+}
+
+function normalizeType(value: unknown): unknown {
+  if (typeof value !== "string") return value
+  const v = value.trim().toLowerCase()
+  if (v === "movie" || v === "film") return "movie"
+  if (v === "tv" || v === "series" || v === "anime" || v === "show") return "tv"
+  return value
+}
+
+/** Keep only well-formed IMDb ids; a malformed one is dropped, not fatal. */
+function normalizeImdbId(value: unknown): unknown {
+  if (typeof value !== "string") return undefined
+  const v = value.trim().toLowerCase()
+  return IMDB_ID_RE.test(v) ? v : undefined
+}
+
+export const noxMediaTitleSchema = z
+  .object({
+    tmdbId: z
+      .number()
+      .int()
+      .positive()
+      .max(100_000_000)
+      .nullable()
+      .optional()
+      .transform((v) => v ?? undefined),
+    type: z.preprocess(normalizeType, z.enum(["movie", "tv"])),
+    imdbId: z.preprocess(normalizeImdbId, z.string().regex(IMDB_ID_RE).optional()),
+    resolution: z.preprocess(normalizeResolution, z.enum(NOXMEDIA_RESOLUTIONS)),
+    format: z.preprocess(normalizeFormat, z.enum(NOXMEDIA_FORMATS)),
+    fileCount: z.number().int().min(1).max(100_000).optional().default(1),
+  })
+  .refine((t) => t.tmdbId !== undefined || t.imdbId !== undefined, {
+    message: "title needs a tmdbId or a valid imdbId",
+    path: ["tmdbId"],
+  })
 
 export const noxMediaSyncSchema = z.object({
   titles: z.array(noxMediaTitleSchema).max(SYNC_MAX_TITLES),
 })
+
+export interface ParsedSyncPayload {
+  titles: NoxMediaTitleQuality[]
+  /** Entries dropped because they failed validation. */
+  skipped: number
+  /** Safe, field-level reason for the first skipped entry (no payload values). */
+  firstError: string | null
+}
+
+/**
+ * Validate a sync body title by title. Structural problems (no titles
+ * array, over the count cap) still fail the whole request; individual bad
+ * titles are skipped and counted so one scraped oddity cannot block the
+ * rest of the library.
+ */
+export function parseSyncPayload(
+  body: unknown,
+): { ok: true; parsed: ParsedSyncPayload } | { ok: false; error: string } {
+  if (!body || typeof body !== "object" || !Array.isArray((body as { titles?: unknown }).titles)) {
+    return { ok: false, error: "titles: expected an array of titles" }
+  }
+  const raw = (body as { titles: unknown[] }).titles
+  if (raw.length > SYNC_MAX_TITLES) {
+    return { ok: false, error: `titles: more than ${SYNC_MAX_TITLES} titles` }
+  }
+  const titles: NoxMediaTitleQuality[] = []
+  let skipped = 0
+  let firstError: string | null = null
+  for (let i = 0; i < raw.length; i++) {
+    const result = noxMediaTitleSchema.safeParse(raw[i])
+    if (result.success) {
+      titles.push(result.data)
+    } else {
+      skipped++
+      if (!firstError) {
+        const issue = result.error.issues[0]
+        const field = issue?.path?.join(".") || "title"
+        firstError = `titles[${i}].${field}: ${issue?.message ?? "invalid"}`
+      }
+    }
+  }
+  return { ok: true, parsed: { titles, skipped, firstError } }
+}
 
 export const noxMediaPairSchema = z.object({
   code: z.string().min(1).max(32),
@@ -309,9 +411,11 @@ export async function syncTitles(
     const byKey: Record<string, NoxMediaTitleQuality> = {}
     const imdbIndex: Record<string, string> = {}
     for (const title of titles) {
-      const key = `${title.type}:${title.tmdbId}`
+      const key = title.tmdbId
+        ? `${title.type}:${title.tmdbId}`
+        : `imdb:${title.imdbId}`
       const clean: NoxMediaTitleQuality = {
-        tmdbId: title.tmdbId,
+        ...(title.tmdbId ? { tmdbId: title.tmdbId } : {}),
         type: title.type,
         resolution: title.resolution,
         format: title.format,
@@ -368,7 +472,9 @@ export interface NoxMediaStatus {
 function statusFromState(state: NoxMediaState, now: number): NoxMediaStatus {
   const connected = !!state.tokenHash
   const syncedAtMs = state.syncedAt ? Date.parse(state.syncedAt) : NaN
-  const stale = connected && (!Number.isFinite(syncedAtMs) || now - syncedAtMs > STALE_AFTER_MS)
+  // Never synced is its own state (syncedAt null), not "stale": the UI
+  // must not claim data is over 7 days old when no sync ever landed.
+  const stale = connected && Number.isFinite(syncedAtMs) && now - syncedAtMs > STALE_AFTER_MS
   return {
     connected,
     state: !connected ? "not_connected" : stale ? "stale" : "connected",
