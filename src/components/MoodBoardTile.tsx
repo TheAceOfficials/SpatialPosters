@@ -3,6 +3,7 @@
 import React from "react"
 import { Check, Trash2, Maximize2, Folder } from "lucide-react"
 import { posterUrl } from "@/lib/utils"
+import { getLang } from "@/lib/i18n"
 import type { Mapping } from "@/lib/types"
 import { PosterDepthEdge, PosterDepthSheen } from "@/components/PosterDepthGlow"
 
@@ -39,7 +40,9 @@ export function MoodBoardTile({
     : (m.genreName || "").toLowerCase().includes("anim")
       ? t("ui.filterAnime")
       : t("ui.tvSeries")
-  const displaySrc = m.imgbbUrl || `/api/poster/${m.mediaType}/${m.tmdbId}` || (m.posterPath ? posterUrl(m.posterPath, "w342") : null)
+  // Rendered poster in the UI language; stored imgbbUrl can be a
+  // wrong-language variant from whichever render happened last.
+  const displaySrc = `/api/poster/${m.mediaType}/${m.tmdbId}?lang=${getLang() || "en"}`
 
   return (
     <div

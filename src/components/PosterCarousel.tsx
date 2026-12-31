@@ -225,9 +225,8 @@ export function PosterCarousel() {
           >
             {[...items, ...items].map((ex, i) => {
               const itemKey = `${ex.type}:${ex.id}`
-              const saved = mappingsMap.get(itemKey)
               const defaultUrl = `/api/poster/${ex.type}/${ex.id}${ex.params}${tmdbKey ? `&api_key=${encodeURIComponent(tmdbKey)}` : ""}`
-              const posterUrl = saved?.imgbbUrl ? saved.imgbbUrl : defaultUrl
+              const posterUrl = defaultUrl
               return (
                 <div
                   key={i}

@@ -2,22 +2,22 @@ import { describe, it, expect } from "vitest"
 import { resolvePosterPreviewSrc } from "@/lib/poster-preview"
 
 describe("resolvePosterPreviewSrc", () => {
-  it("shows the saved cloud poster for a mapped title (search preview bug)", () => {
+  it("shows the rendered poster in UI language for a mapped title, not the stored cloud image (badge locale bug)", () => {
     expect(resolvePosterPreviewSrc({
       mapping: { imgbbUrl: "https://i.ibb.co/red-batman.jpg" },
-      mediaType: "movie", id: 414906, posterPath: "/orange.jpg", tmdbKey: "k",
-    })).toBe("https://i.ibb.co/red-batman.jpg")
+      mediaType: "movie", id: 414906, posterPath: "/orange.jpg", lang: "en",
+    })).toBe("/api/poster/movie/414906?lang=en")
+    expect(resolvePosterPreviewSrc({
+      mapping: { imgbbUrl: "https://i.ibb.co/red-batman.jpg" },
+      mediaType: "movie", id: 414906, posterPath: "/orange.jpg", lang: "it",
+    })).toBe("/api/poster/movie/414906?lang=it")
   })
 
-  it("uses the rendered poster URL for a mapped title without cloud image", () => {
+  it("defaults to English when no language is passed", () => {
     expect(resolvePosterPreviewSrc({
       mapping: { imgbbUrl: null },
-      mediaType: "movie", id: 414906, posterPath: "/orange.jpg", tmdbKey: "k e y",
-    })).toBe("/api/poster/movie/414906?api_key=k%20e%20y")
-    expect(resolvePosterPreviewSrc({
-      mapping: {},
       mediaType: "tv", id: 94997, posterPath: "/x.jpg",
-    })).toBe("/api/poster/tv/94997")
+    })).toBe("/api/poster/tv/94997?lang=en")
   })
 
   it("falls back to the TMDB poster when unmapped", () => {

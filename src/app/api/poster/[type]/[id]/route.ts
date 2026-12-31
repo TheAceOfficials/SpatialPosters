@@ -7,6 +7,7 @@ import { getById } from "@/lib/store"
 import { rateLimit, rateLimitKey, rateLimitResponse } from "@/lib/rate-limit"
 import { getServerDefaultsReady } from "@/lib/server-defaults"
 import { getRegionDef, normalizeRegion, parseRegion, defaultRegionForLang } from "@/lib/regions"
+import { resolvePosterLang } from "@/lib/poster-locale"
 import { BEST_FIT_GLOBAL } from "@/lib/best-fit-config"
 import { warmFonts } from "@/lib/svg-badge"
 import { selectBestLogoFitPosterPath } from "@/lib/poster-auto-fit"
@@ -149,9 +150,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   const sd = await getServerDefaultsReady()
   const qRegion = parseRegion(req.nextUrl.searchParams.get("region") ?? req.nextUrl.searchParams.get("country"))
   const configRegion = parseRegion(configOverride?.region)
-  const langParam = req.nextUrl.searchParams.get("lang") || mapping?.language
+  // Badge language: explicit ?lang= wins, otherwise the resolved region's
+  // language (server defaults region for bare requests). mapping.language
+  // is the poster artwork language, never the badge/UI language.
+  const langParam = req.nextUrl.searchParams.get("lang")
   const langRegion = langParam ? (parseRegion(langParam) ?? defaultRegionForLang(langParam)) : null
   const posterRegion = getRegionDef(qRegion ?? configRegion ?? langRegion ?? normalizeRegion(sd.region))
+  const badgeLang = resolvePosterLang({ langParam, regionCode: posterRegion.code })
 
   // Auto-rotate clean poster
   const rotationState = getEffectiveRotationState(mapping)
@@ -175,6 +180,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   // api_key non influisce sul rendering: rimuoverla evita frammentazione della
   // cache per utente e segreti in memoria nelle chiavi.
   cacheParams.delete("api_key")
+  // Resolved badge language is part of render identity: bare requests and
+  // explicit ?lang= for the same language share one cache entry, and a
+  // wrong-language render can never be served for another language.
+  cacheParams.set("lang", badgeLang)
   if (typeof cacheParams.sort === "function") cacheParams.sort()
   const cachedRank = mapping?.trendRank ?? null
   const rotateKey = isRotating ? `:ci${mapping?.cleanPosterIndex ?? "x"}` : ""
@@ -373,7 +382,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
   const reqRatingSources = qRsrc !== null
     ? qRsrc.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)
     : (configOverride?.ratingSources ?? undefined)
-  const t = createT(req.nextUrl.searchParams.get("lang") || mapping?.language || "it")
+  const t = createT(badgeLang)
 
   if (queryPoster) {
     posterPath = queryPoster
@@ -432,7 +441,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       return new Response(null, { status: 304, headers: posterNotModifiedHeaders(etag, immutablePoster, dynamicPoster, dynamicTtlSec) })
     }
   } else {
-    const preferredLanguage = req.nextUrl.searchParams.get("lang") || "it"
+    const preferredLanguage = badgeLang
     const apiKey = resolveRequestApiKey(req)
     try {
       // F6: session cache editor — i tick di preview sullo stesso titolo
@@ -806,7 +815,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       (tmdbNetworks.length === 0 && productionCompanies.length === 0)
         ? (async () => {
             const apiKey = resolveRequestApiKey(req)
-            const preferredLang = req.nextUrl.searchParams.get("lang") || mapping?.language || "it"
+            const preferredLang = badgeLang
             // F6: anche il refetch dei dettagli TV riusa la session cache.
             const details = getTMDBSessionCache(mediaType, tmdbId)?.details
               ?? (await getDetails(mediaType, tmdbId, preferredLang, apiKey, renderAbort.signal).catch(() => null))
@@ -851,7 +860,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
       rankingResult,
       finalRank,
       // Fix L32: lingua per la risoluzione delle label prefissate (__badge.*).
-      lang: req.nextUrl.searchParams.get("lang") || mapping?.language || "it",
+      lang: badgeLang,
     })
     const {
       badgeStyle, rankingBadgeStyle,
@@ -864,7 +873,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
 
 
 
-    const locale = req.nextUrl.searchParams.get("lang") || mapping?.language || "it"
+    const locale = badgeLang
     const targetCenter = Math.round(30 * STD_H / 570)
 
     // 8. Pre-resolve accent color override

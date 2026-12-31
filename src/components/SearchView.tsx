@@ -13,7 +13,7 @@ import { BladeSpinner } from "@/components/ui/BladeSpinner"
 import { PosterDepthEdge } from "@/components/PosterDepthGlow"
 
 export function SearchView() {
-  const { t } = useT()
+  const { t, lang } = useT()
   const s = useSearchCtx()
   const { setQuery } = s
   const tmdbKey = usePSelector((v) => v.tmdbKey)
@@ -154,6 +154,7 @@ export function SearchView() {
                 id: r.id,
                 posterPath: r.poster_path,
                 tmdbKey,
+                lang,
               })
 
               return (

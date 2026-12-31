@@ -229,6 +229,7 @@ export function SearchBar({
                   posterPath: item.poster_path,
                   tmdbKey,
                   tmdbSize: "w92",
+                  lang,
                 })
 
                 return (

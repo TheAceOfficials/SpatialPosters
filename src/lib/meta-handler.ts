@@ -102,7 +102,7 @@ async function pictoriumPosterUrl(
   configParam?: string | null,
   userParam?: string | null,
   mdblistKeyParam?: string | null,
-  posterLang = "it",
+  posterLang = "en",
 ): Promise<string> {
   const serverDefaults = await getServerDefaultsReady()
   const userConfig = configParam ? decodeConfig(configParam) : null
