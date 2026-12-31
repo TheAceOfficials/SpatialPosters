@@ -134,6 +134,12 @@ function StatusContent() {
   const { t } = useT()
   const [data, setData] = useState<HealthData | null>(null)
   const [cacheStatus, setCacheStatus] = useState<CacheStatusData | null>(null)
+  const [noxMedia, setNoxMedia] = useState<{
+    state: "connected" | "stale" | "not_connected"
+    syncedAt: string | null
+    titleCount: number
+  } | null>(null)
+  const [noxMediaError, setNoxMediaError] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
 
@@ -168,6 +174,22 @@ function StatusContent() {
       if (cacheRes && cacheRes.ok) {
         const cData = await cacheRes.json()
         setCacheStatus(cData)
+      }
+
+      // PIN-guarded endpoint: the session cookie rides along same-origin.
+      // A 401 (locked) or any failure shows as the row's error state.
+      try {
+        const nxRes = await fetch("/api/noxmedia/status")
+        if (nxRes.ok) {
+          setNoxMedia(await nxRes.json())
+          setNoxMediaError(false)
+        } else {
+          setNoxMedia(null)
+          setNoxMediaError(true)
+        }
+      } catch {
+        setNoxMedia(null)
+        setNoxMediaError(true)
       }
     } catch (e) {
       setError(String(e))
@@ -438,6 +460,36 @@ function StatusContent() {
                     label="ImgBB Free Storage Cache"
                     value={data?.storage?.imgbb?.configured ? "Active" : "Not Configured"}
                     status={data?.storage?.imgbb?.configured ? "ok" : "neutral"}
+                  />
+                  <StatusMetricRow
+                    label={t("ui.noxmediaTitle")}
+                    value={
+                      noxMediaError
+                        ? t("ui.noxmediaStatusError")
+                        : !noxMedia
+                          ? "…"
+                          : noxMedia.state === "not_connected"
+                            ? t("ui.noxmediaNotConnected")
+                            : `${noxMedia.state === "stale" ? t("ui.noxmediaStale") : t("ui.noxmediaConnected")}${
+                                noxMedia.syncedAt
+                                  ? ` · ${new Date(noxMedia.syncedAt).toLocaleString(getLang())}`
+                                  : ""
+                              }`
+                    }
+                    status={
+                      noxMediaError
+                        ? "error"
+                        : noxMedia?.state === "connected"
+                          ? "ok"
+                          : noxMedia?.state === "stale"
+                            ? "warn"
+                            : "neutral"
+                    }
+                    badge={
+                      noxMedia && noxMedia.state !== "not_connected"
+                        ? t("ui.noxmediaTitles", { count: noxMedia.titleCount })
+                        : undefined
+                    }
                   />
                 </div>
               </div>
