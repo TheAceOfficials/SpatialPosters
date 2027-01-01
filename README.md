@@ -28,6 +28,42 @@ It transforms ordinary poster thumbnails into stunning, studio-grade cinematic a
 
 ---
 
+## ✨ SpatialPosters Exclusive Features
+
+SpatialPosters is a fork of [Pictorium](https://github.com/Eful97/Pictorium) by [Eful97](https://github.com/Eful97), and full credit for the original engine belongs to its author and contributors. The features below were designed and developed specifically for SpatialPosters by **Shahid ([@TheAceOfficials](https://github.com/TheAceOfficials))** to make the fork faster on free hosting, cleaner on TV, and smarter about the media you actually own.
+
+### 🎬 Real Quality from Your Own Library
+
+- **NoxMedia quality sync** — Pair SpatialPosters with [NoxMedia](https://github.com/TheAceOfficials/NoxMedia) using a one-time pairing code. NoxMedia sends only title IDs and quality information — never file names, channels, sessions, or API keys.
+- **Detect quality from NoxMedia** — In the poster editor, one click fills in the real resolution and format from your library instead of relying on a guess. You can still tweak the result before saving.
+- **Works while the server is off** — Quality is synced ahead of time, so poster editing keeps working from the last sync even when your NoxMedia server is not running. Connection and sync status are visible in Settings and on the status page.
+
+### 🏷️ Badges & Logos, Tuned for the TV
+
+- **Dynamic trend tab** — A btttr-inspired top tab whose muted colour is derived from each poster's own accent, finished with a subtle top vignette for depth. When a quality badge is present, the trend badge moves to the left as a clean semi-rectangular badge so both stay aligned.
+- **Rich trend categories** — Labels such as *Coming Soon*, *In Theaters*, *Just Added*, *New Ep · 12 Jan*, *Final Season*, *True Story*, *Hidden Gem*, and anime demographics, each with its own on/off toggle so only the categories you like can appear.
+- **Conservative smart logo placement** — The title logo keeps its classic position and only nudges slightly when it would otherwise sit over a face. Manual logo offsets always win.
+- **Text logo fallback** — When no title logo exists, SpatialPosters generates a clean title wordmark on the textless poster, with an optional custom text override in the editor.
+- **Correct badge language** — Badge text follows your explicit language or region and falls back to English, so posters never silently switch to another language.
+
+### ⚡ Performance & Storage for Free Hosting
+
+- **External poster storage** — Rendered posters can be stored on **ImageKit**, **Cloudinary**, **ImgBB**, or **Cloudflare R2**, with automatic fall-through to the next configured provider.
+- **CDN-cacheable delivery** — Repeat poster requests redirect to the stored image with long-lived cache headers, so the same poster is rendered once and then served from cache.
+- **7-day dynamic poster cache** — Trending and dynamic posters stay cached for days instead of hours, sharply reducing repeat rendering and server CPU on free tiers.
+- **Upload pacing and cooldowns** — Provider rate limits are respected with paced uploads and shared cooldowns, while posters continue to be served from cache.
+
+### 🎛️ Editor & Settings That Stay in Sync
+
+- **Server-synced settings** — Your saved defaults are the single source of truth across browser and homescreen app, so settings no longer drift between devices or contexts.
+- **Global OFF master switch** — Turning genre, year, rating, or trend badges off globally suppresses them everywhere, including older saved posters and config links, for a truly clean look.
+- **Responsive live preview** — The editor keeps the previous poster visible while the next one loads, debounces rapid changes into a single render, and reuses already-rendered previews for instant feedback.
+- **Reddit community bridge** — Community posters from [r/SpatialPosters](https://www.reddit.com/r/SpatialPosters/) can surface inside the editor when Reddit API credentials are configured. Availability depends on Reddit's current API access rules.
+
+> SpatialPosters remains free and open source under the **AGPL-3.0** license, the same license as the upstream project. See [Acknowledgments & Upstream Attribution](#-acknowledgments--upstream-attribution) and [License](#-license) below.
+
+---
+
 ## 📱 Application Interface Showcase
 
 Explore the intuitive, liquid-glass visual interface designed for effortless poster customization and catalog management.
