@@ -1,9 +1,16 @@
 ---
 title: Installation & Environment
 permalink: /installation/
+chapter: 1
+group: Getting started
+description: Deploy SpatialPosters on a free tier and set the keys it needs.
+standfirst: Deploy your own instance in minutes — Vercel, Docker, or local development.
+prev_url: /guide/
+prev_title: The guide
+next_url: /configuration/
+next_title: Environment Reference
 ---
 
-# Installation & Environment
 
 ## Vercel (recommended, free)
 

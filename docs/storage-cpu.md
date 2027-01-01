@@ -1,9 +1,16 @@
 ---
 title: Storage & CPU
 permalink: /storage-cpu/
+chapter: 6
+group: Reference
+description: How poster caching keeps repeat views fast and hosting free.
+standfirst: Why a poster renders once, then serves from cache at near-zero CPU.
+prev_url: /noxmedia-sync/
+prev_title: NoxMedia Sync
+next_url: /integrations/
+next_title: Integrations
 ---
 
-# Storage & CPU
 
 SpatialPosters is designed to run comfortably on free hosting. The rule is simple: **each poster renders once, then serves from cache.**
 

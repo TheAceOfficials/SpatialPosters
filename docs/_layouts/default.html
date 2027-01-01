@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#08080a">
   <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
 </head>
-<body class="{% if page.url == '/' %}page-home{% else %}page-chapter{% endif %}">
+<body class="{% if page.url == '/' %}page-home{% elsif page.url == '/guide/' %}page-guide{% else %}page-chapter{% endif %}">
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-nav" id="site-nav">
     <a class="nav-brand pill" href="{{ '/' | relative_url }}" aria-label="SpatialPosters home">
@@ -19,7 +19,7 @@
       <a href="{{ '/features/' | relative_url }}"{% if page.url == '/features/' %} aria-current="page"{% endif %}>Features</a>
       <a href="{{ '/installation/' | relative_url }}"{% if page.url == '/installation/' %} aria-current="page"{% endif %}>Install</a>
       <a href="{{ '/noxmedia-sync/' | relative_url }}"{% if page.url == '/noxmedia-sync/' %} aria-current="page"{% endif %}>NoxMedia</a>
-      <a href="{{ '/badges-logos/' | relative_url }}"{% if page.url == '/badges-logos/' %} aria-current="page"{% endif %}>Badges</a>
+      <a href="{{ '/guide/' | relative_url }}"{% if page.url == '/guide/' %} aria-current="page"{% endif %}>Guide</a>
       <a href="{{ '/faq/' | relative_url }}"{% if page.url == '/faq/' %} aria-current="page"{% endif %}>FAQ</a>
     </nav>
     <div class="nav-actions">
@@ -32,19 +32,33 @@
 
   <div class="shell">
     <aside class="sidebar" aria-label="Guide chapters">
-      <p class="side-title">The guide</p>
-      <a href="{{ '/' | relative_url }}"{% if page.url == '/' %} aria-current="page"{% endif %}>Home</a>
-      <a href="{{ '/features/' | relative_url }}"{% if page.url == '/features/' %} aria-current="page"{% endif %}>Exclusive Features</a>
-      <a href="{{ '/installation/' | relative_url }}"{% if page.url == '/installation/' %} aria-current="page"{% endif %}>Installation</a>
-      <a href="{{ '/configuration/' | relative_url }}"{% if page.url == '/configuration/' %} aria-current="page"{% endif %}>Environment Reference</a>
-      <a href="{{ '/noxmedia-sync/' | relative_url }}"{% if page.url == '/noxmedia-sync/' %} aria-current="page"{% endif %}>NoxMedia Sync</a>
-      <a href="{{ '/badges-logos/' | relative_url }}"{% if page.url == '/badges-logos/' %} aria-current="page"{% endif %}>Badges &amp; Logos</a>
-      <a href="{{ '/storage-cpu/' | relative_url }}"{% if page.url == '/storage-cpu/' %} aria-current="page"{% endif %}>Storage &amp; CPU</a>
-      <a href="{{ '/integrations/' | relative_url }}"{% if page.url == '/integrations/' %} aria-current="page"{% endif %}>Integrations</a>
-      <a href="{{ '/faq/' | relative_url }}"{% if page.url == '/faq/' %} aria-current="page"{% endif %}>FAQ</a>
+      <p class="side-title"><a href="{{ '/guide/' | relative_url }}">The guide</a></p>
+      <p class="side-group">Getting started</p>
+      <a href="{{ '/installation/' | relative_url }}"{% if page.url == '/installation/' %} aria-current="page"{% endif %}><span class="side-num">1</span>Installation</a>
+      <a href="{{ '/configuration/' | relative_url }}"{% if page.url == '/configuration/' %} aria-current="page"{% endif %}><span class="side-num">2</span>Environment Reference</a>
+      <p class="side-group">Features</p>
+      <a href="{{ '/features/' | relative_url }}"{% if page.url == '/features/' %} aria-current="page"{% endif %}><span class="side-num">3</span>Exclusive Features</a>
+      <a href="{{ '/badges-logos/' | relative_url }}"{% if page.url == '/badges-logos/' %} aria-current="page"{% endif %}><span class="side-num">4</span>Badges &amp; Logos</a>
+      <p class="side-group">NoxMedia</p>
+      <a href="{{ '/noxmedia-sync/' | relative_url }}"{% if page.url == '/noxmedia-sync/' %} aria-current="page"{% endif %}><span class="side-num">5</span>NoxMedia Sync</a>
+      <p class="side-group">Reference</p>
+      <a href="{{ '/storage-cpu/' | relative_url }}"{% if page.url == '/storage-cpu/' %} aria-current="page"{% endif %}><span class="side-num">6</span>Storage &amp; CPU</a>
+      <a href="{{ '/integrations/' | relative_url }}"{% if page.url == '/integrations/' %} aria-current="page"{% endif %}><span class="side-num">7</span>Integrations</a>
+      <a href="{{ '/faq/' | relative_url }}"{% if page.url == '/faq/' %} aria-current="page"{% endif %}><span class="side-num">8</span>FAQ</a>
     </aside>
     <main class="content" id="main">
+      {% if page.chapter %}
+      <nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ '/guide/' | relative_url }}">Guide</a><span aria-hidden="true">›</span><span>{{ page.group }}</span><span aria-hidden="true">›</span><span aria-current="page">Chapter {{ page.chapter }}</span></nav>
+      <h1>{{ page.title }}</h1>
+      <p class="lede chapter-standfirst">{{ page.standfirst }}</p>
+      {% endif %}
       {{ content }}
+      {% if page.chapter %}
+      <nav class="prev-next" aria-label="Chapter navigation">
+        <a class="prev-next-card" href="{{ page.prev_url | relative_url }}"><span class="prev-next-label">← Previous</span><span class="prev-next-title">{{ page.prev_title }}</span></a>
+        <a class="prev-next-card prev-next-right" href="{{ page.next_url | relative_url }}"><span class="prev-next-label">Next →</span><span class="prev-next-title">{{ page.next_title }}</span></a>
+      </nav>
+      {% endif %}
     </main>
   </div>
 

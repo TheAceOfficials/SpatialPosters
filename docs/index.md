@@ -11,7 +11,7 @@ description: SpatialPosters — dynamic poster studio and artwork engine for Str
     <p class="lede">Clean, studio-grade posters for Stremio, Jellyfin, Plex and Emby — textless artwork, title logos, trend and quality badges, rendered once and served fast.</p>
     <div class="hero-ctas">
       <a class="btn-primary" href="{{ '/installation/' | relative_url }}">Install in minutes</a>
-      <a class="btn-ghost" href="{{ '/features/' | relative_url }}">Read the guide</a>
+      <a class="btn-ghost" href="{{ '/guide/' | relative_url }}">Read the guide</a>
     </div>
   </div>
   <div class="poster-stage" aria-label="Example posters rendered by SpatialPosters">
