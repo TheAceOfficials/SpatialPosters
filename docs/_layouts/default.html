@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page.title %}{{ page.title }} · {% endif %}{{ site.title }}</title>
+  <meta name="description" content="{{ page.description | default: site.description }}">
+  <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="{{ '/' | relative_url }}">SpatialPosters</a>
+    <nav class="top-nav" aria-label="Primary">
+      <a href="{{ '/features/' | relative_url }}">Exclusive Features</a>
+      <a href="{{ '/installation/' | relative_url }}">Install</a>
+      <a href="{{ '/noxmedia-sync/' | relative_url }}">NoxMedia Sync</a>
+      <a href="{{ '/badges-logos/' | relative_url }}">Badges &amp; Logos</a>
+      <a href="{{ '/storage-cpu/' | relative_url }}">Storage &amp; CPU</a>
+      <a href="{{ '/integrations/' | relative_url }}">Integrations</a>
+      <a href="{{ '/faq/' | relative_url }}">FAQ</a>
+      <a class="gh" href="https://github.com/TheAceOfficials/SpatialPosters">GitHub</a>
+    </nav>
+  </header>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Documentation">
+      <p class="side-title">Documentation</p>
+      <a href="{{ '/' | relative_url }}">Home</a>
+      <a href="{{ '/features/' | relative_url }}">Exclusive Features</a>
+      <a href="{{ '/installation/' | relative_url }}">Installation &amp; Environment</a>
+      <a href="{{ '/configuration/' | relative_url }}">Environment Reference</a>
+      <a href="{{ '/noxmedia-sync/' | relative_url }}">NoxMedia Sync Guide</a>
+      <a href="{{ '/badges-logos/' | relative_url }}">Badges &amp; Logos</a>
+      <a href="{{ '/storage-cpu/' | relative_url }}">Storage &amp; CPU</a>
+      <a href="{{ '/integrations/' | relative_url }}">Integrations</a>
+      <a href="{{ '/faq/' | relative_url }}">FAQ</a>
+    </aside>
+    <main class="content">
+      {{ content }}
+    </main>
+  </div>
+  <footer class="site-footer">
+    <p>SpatialPosters by <a href="https://github.com/TheAceOfficials">The Ace (@TheAceOfficials)</a> ·
+    Fork of <a href="https://github.com/Eful97/Pictorium">Pictorium</a> by Eful97 ·
+    Licensed under <a href="https://github.com/TheAceOfficials/SpatialPosters/blob/master/LICENSE">AGPL-3.0</a></p>
+  </footer>
+</body>
+</html>

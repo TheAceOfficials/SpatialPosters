@@ -1,3 +1,8 @@
+---
+title: Integrations
+permalink: /integrations/
+---
+
 # Integrations
 
 ## 📺 Ecosystem Integration Guide

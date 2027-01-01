@@ -1,3 +1,8 @@
+---
+title: Exclusive Features
+permalink: /features/
+---
+
 # SpatialPosters Exclusive Features — In Depth
 
 SpatialPosters is a fork of [Pictorium](https://github.com/Eful97/Pictorium) by Eful97; full credit for the original engine belongs to its author and contributors. The features below were built specifically for SpatialPosters by The Ace ([@TheAceOfficials](https://github.com/TheAceOfficials)).

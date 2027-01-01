@@ -1,0 +1,17 @@
+title: SpatialPosters
+description: Dynamic poster studio & artwork engine for Stremio, Jellyfin, Plex and Emby — documentation by The Ace (@TheAceOfficials).
+lang: en
+url: "https://theaceofficials.github.io"
+baseurl: "/SpatialPosters"
+markdown: kramdown
+permalink: pretty
+exclude:
+  - BADGES.md
+  - FUTURE_FULLPAGE_EDITOR_PLAN.md
+  - bug-report.md
+  - open-design-briefs.md
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default

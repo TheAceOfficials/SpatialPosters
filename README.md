@@ -28,7 +28,7 @@ SpatialPosters turns plain thumbnails into clean, studio-grade posters: textless
 
 ## ✨ SpatialPosters Exclusive Features
 
-SpatialPosters is a fork of [Pictorium](https://github.com/Eful97/Pictorium) by [Eful97](https://github.com/Eful97) — full credit for the original engine belongs to its author and contributors. The features below were built specifically for SpatialPosters by **The Ace ([@TheAceOfficials](https://github.com/TheAceOfficials))**. Full details: [docs/features.md](docs/features.md).
+SpatialPosters is a fork of [Pictorium](https://github.com/Eful97/Pictorium) by [Eful97](https://github.com/Eful97) — full credit for the original engine belongs to its author and contributors. The features below were built specifically for SpatialPosters by **The Ace ([@TheAceOfficials](https://github.com/TheAceOfficials))**. Full details: [docs/features.md](docs/features.md) · [Documentation site](https://theaceofficials.github.io/SpatialPosters/).
 
 **Real quality from your own library**
 - **NoxMedia quality sync** — pair with [NoxMedia](https://github.com/TheAceOfficials/NoxMedia) via a one-time code; only title IDs + quality sync, never files, channels, sessions or API keys.

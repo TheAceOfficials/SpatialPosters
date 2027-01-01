@@ -1,3 +1,8 @@
+---
+title: Environment Reference
+permalink: /configuration/
+---
+
 # Configuration
 
 ## ⚙️ Environment Variables Reference
