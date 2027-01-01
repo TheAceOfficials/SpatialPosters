@@ -1,9 +1,16 @@
 ---
 title: Integrations
 permalink: /integrations/
+chapter: 7
+group: Reference
+description: Connect SpatialPosters to Stremio, Jellyfin, Plex, and Emby.
+standfirst: Use your posters in Stremio, Jellyfin, Plex, and Emby.
+prev_url: /storage-cpu/
+prev_title: Storage & CPU
+next_url: /faq/
+next_title: FAQ
 ---
 
-# Integrations
 
 ## 📺 Ecosystem Integration Guide
 

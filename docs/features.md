@@ -1,9 +1,16 @@
 ---
 title: Exclusive Features
 permalink: /features/
+chapter: 3
+group: Features
+description: The features built specifically for SpatialPosters, in depth.
+standfirst: Real library quality, dynamic badges, smart logos, and storage that keeps hosting free.
+prev_url: /configuration/
+prev_title: Environment Reference
+next_url: /badges-logos/
+next_title: Badges & Logos
 ---
 
-# SpatialPosters Exclusive Features — In Depth
 
 SpatialPosters is a fork of [Pictorium](https://github.com/Eful97/Pictorium) by Eful97; full credit for the original engine belongs to its author and contributors. The features below were built specifically for SpatialPosters by The Ace ([@TheAceOfficials](https://github.com/TheAceOfficials)).
 

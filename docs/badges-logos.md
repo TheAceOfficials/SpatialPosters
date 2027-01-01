@@ -1,9 +1,16 @@
 ---
 title: Badges & Logos
 permalink: /badges-logos/
+chapter: 4
+group: Features
+description: Trend badges, quality indicators, and logo placement rules.
+standfirst: How trend and quality badges share the poster, and how logos stay off faces.
+prev_url: /features/
+prev_title: Exclusive Features
+next_url: /noxmedia-sync/
+next_title: NoxMedia Sync
 ---
 
-# Badges & Logos
 
 ## Trend badge
 

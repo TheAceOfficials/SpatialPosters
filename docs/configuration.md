@@ -1,9 +1,16 @@
 ---
 title: Environment Reference
 permalink: /configuration/
+chapter: 2
+group: Getting started
+description: Every environment variable, what it does, and which ones matter.
+standfirst: The complete environment variable reference for storage, sync, and tuning.
+prev_url: /installation/
+prev_title: Installation
+next_url: /features/
+next_title: Exclusive Features
 ---
 
-# Configuration
 
 ## ⚙️ Environment Variables Reference
 

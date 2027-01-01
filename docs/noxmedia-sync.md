@@ -1,9 +1,16 @@
 ---
 title: NoxMedia Sync Guide
 permalink: /noxmedia-sync/
+chapter: 5
+group: NoxMedia
+description: Pair NoxMedia once and detect real quality from your own library.
+standfirst: Pair once, sync your library quality, and detect it per title in the editor.
+prev_url: /badges-logos/
+prev_title: Badges & Logos
+next_url: /storage-cpu/
+next_title: Storage & CPU
 ---
 
-# NoxMedia Sync Guide
 
 SpatialPosters can show the **real quality of your own files** on posters — not a guess, and not external stream data. Pair it once with [NoxMedia](https://github.com/TheAceOfficials/NoxMedia) and the editor can detect each title's actual resolution and format from your library.
 
