@@ -1,5 +1,5 @@
 ---
-description: "Pictorium poster rendering specialist. Use when: modifying any visual render parameter (badges, ranking, gradient, blur, logo, accent, borders, typography, image positioning), changing rendering code (route.ts, poster-service, svg-badge, badges, poster-config), checking client/server preview sync, regenerating RENDER_VERSION, or verifying visual regression snapshots. Trigger: 'render param', 'badge style', 'poster look', 'modifica parametro di resa', 'regressione visiva', 'sync client server'."
+description: "SpatialPosters poster rendering specialist. Use when: modifying any visual render parameter (badges, ranking, gradient, blur, logo, accent, borders, typography, image positioning), changing rendering code (route.ts, poster-service, svg-badge, badges, poster-config), checking client/server preview sync, regenerating RENDER_VERSION, or verifying visual regression snapshots. Trigger: 'render param', 'badge style', 'poster look', 'modifica parametro di resa', 'regressione visiva', 'sync client server'."
 name: poster-render
 tools: [read, search, edit, execute, todo]
 user-invocable: true
