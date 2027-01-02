@@ -46,7 +46,7 @@ a:hover{text-decoration:underline;text-underline-offset:3px}
 .pill{border-radius:var(--pill)}
 .nav-brand{
   display:inline-flex;align-items:center;gap:10px;
-  padding:7px 15px 7px 8px;background:rgba(18,18,22,.72);
+  padding:9px 16px;background:rgba(18,18,22,.72);
   border:1px solid var(--hairline);backdrop-filter:blur(18px) saturate(1.4);
   -webkit-backdrop-filter:blur(18px) saturate(1.4);
   font-weight:700;letter-spacing:.02em;color:var(--text);white-space:nowrap;
@@ -54,10 +54,7 @@ a:hover{text-decoration:underline;text-underline-offset:3px}
 }
 .nav-brand:hover{text-decoration:none;background:rgba(28,28,34,.85)}
 .nav-brand:active{transform:scale(.97)}
-.brand-mark{
-  display:grid;place-items:center;width:26px;height:26px;border-radius:50%;
-  background:#f5f5f7;color:#08080a;font-size:14px;font-weight:800;
-}
+.brand-logo{height:28px;width:auto;display:block}
 .nav-links{
   display:flex;align-items:center;gap:4px;padding:6px;
   background:rgba(18,18,22,.72);border:1px solid var(--hairline);
@@ -197,7 +194,8 @@ summary::-webkit-details-marker{display:none}
   max-width:1180px;margin:0 auto;padding:48px 32px 32px;
   display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:34px;
 }
-.footer-logo{color:var(--text);font-size:18px;font-weight:700;letter-spacing:-.02em;margin:0 0 12px}
+.footer-logo{margin:0 0 14px}
+.footer-logo img{height:34px;width:auto;display:block}
 .footer-brand p{color:var(--muted);font-size:13.5px;margin:0 0 10px;max-width:38ch}
 .site-footer nav h2{
   font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.14em;
@@ -229,8 +227,8 @@ summary::-webkit-details-marker{display:none}
   .nav-links.open{opacity:1;visibility:visible;transform:none}
   .nav-links a{padding:11px 16px;font-size:15px}
   .nav-toggle{display:flex}
-  .brand-name{display:none}
-  .nav-brand{padding:9px}
+  .brand-logo{height:23px}
+  .nav-brand{padding:10px 13px}
   .content{padding-bottom:72px}
   .poster-strip{grid-template-columns:repeat(3,1fr);gap:10px}
   .poster-strip img:nth-child(n+4){display:none}

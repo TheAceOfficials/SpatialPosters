@@ -6,14 +6,14 @@
   <title>{% if page.title %}{{ page.title }} · {% endif %}{{ site.title }}</title>
   <meta name="description" content="{{ page.description | default: site.description }}">
   <meta name="theme-color" content="#08080a">
+  <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/TheAceOfficials/SpatialPosters/master/public/favicon-32x32.png">
   <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
 </head>
 <body class="{% if page.url == '/' %}page-home{% elsif page.url == '/guide/' %}page-guide{% else %}page-chapter{% endif %}">
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-nav" id="site-nav">
     <a class="nav-brand pill" href="{{ '/' | relative_url }}" aria-label="SpatialPosters home">
-      <span class="brand-mark" aria-hidden="true">S</span>
-      <span class="brand-name">SpatialPosters</span>
+      <img class="brand-logo" src="https://raw.githubusercontent.com/TheAceOfficials/SpatialPosters/master/public/SpatialPosters.png" alt="SpatialPosters" width="1713" height="298">
     </a>
     <nav class="nav-links pill" id="nav-links" aria-label="Primary">
       <a href="{{ '/features/' | relative_url }}"{% if page.url == '/features/' %} aria-current="page"{% endif %}>Features</a>
@@ -69,7 +69,7 @@
   <footer class="site-footer">
     <div class="footer-grid">
       <div class="footer-brand">
-        <p class="footer-logo">SpatialPosters</p>
+        <p class="footer-logo"><img src="https://raw.githubusercontent.com/TheAceOfficials/SpatialPosters/master/public/SpatialPosters.png" alt="SpatialPosters" width="1713" height="298"></p>
         <p>Dynamic poster studio &amp; artwork engine for Stremio, Jellyfin, Plex and Emby.</p>
         <p>Crafted by <a href="https://github.com/TheAceOfficials">The Ace (@TheAceOfficials)</a></p>
       </div>
