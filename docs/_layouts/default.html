@@ -6,14 +6,14 @@
   <title>{% if page.title %}{{ page.title }} · {% endif %}{{ site.title }}</title>
   <meta name="description" content="{{ page.description | default: site.description }}">
   <meta name="theme-color" content="#08080a">
+  <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/TheAceOfficials/SpatialPosters/master/public/favicon-32x32.png">
   <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
 </head>
 <body class="{% if page.url == '/' %}page-home{% elsif page.url == '/guide/' %}page-guide{% else %}page-chapter{% endif %}">
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-nav" id="site-nav">
     <a class="nav-brand pill" href="{{ '/' | relative_url }}" aria-label="SpatialPosters home">
-      <span class="brand-mark" aria-hidden="true">S</span>
-      <span class="brand-name">SpatialPosters</span>
+      <img class="brand-logo" src="https://raw.githubusercontent.com/TheAceOfficials/SpatialPosters/master/public/SpatialPosters.png" alt="SpatialPosters" width="1713" height="298">
     </a>
     <nav class="nav-links pill" id="nav-links" aria-label="Primary">
       <a href="{{ '/features/' | relative_url }}"{% if page.url == '/features/' %} aria-current="page"{% endif %}>Features</a>
@@ -23,6 +23,10 @@
       <a href="{{ '/faq/' | relative_url }}"{% if page.url == '/faq/' %} aria-current="page"{% endif %}>FAQ</a>
     </nav>
     <div class="nav-actions">
+      <button class="nav-search pill" id="search-open" type="button" aria-haspopup="dialog" aria-controls="search-overlay" aria-label="Search the guide">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+        <span class="search-label">Search</span><kbd aria-hidden="true">⌘K</kbd>
+      </button>
       <a class="nav-cta pill" href="https://github.com/TheAceOfficials/SpatialPosters">GitHub</a>
       <button class="nav-toggle pill" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">
         <span aria-hidden="true"></span><span aria-hidden="true"></span>
@@ -65,7 +69,7 @@
   <footer class="site-footer">
     <div class="footer-grid">
       <div class="footer-brand">
-        <p class="footer-logo">SpatialPosters</p>
+        <p class="footer-logo"><img src="https://raw.githubusercontent.com/TheAceOfficials/SpatialPosters/master/public/SpatialPosters.png" alt="SpatialPosters" width="1713" height="298"></p>
         <p>Dynamic poster studio &amp; artwork engine for Stremio, Jellyfin, Plex and Emby.</p>
         <p>Crafted by <a href="https://github.com/TheAceOfficials">The Ace (@TheAceOfficials)</a></p>
       </div>
@@ -94,6 +98,18 @@
     </div>
     <p class="footer-note">SpatialPosters is a fork of <a href="https://github.com/Eful97/Pictorium">Pictorium</a> by Eful97 — full credit for the original engine belongs to its author and contributors. Licensed under AGPL-3.0.</p>
   </footer>
+
+  <div class="search-overlay" id="search-overlay" hidden data-index-url="{{ '/search.json' | relative_url }}">
+    <div class="search-panel" role="dialog" aria-modal="true" aria-label="Search the guide">
+      <div class="search-field">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+        <input id="search-input" type="search" placeholder="Search chapters, features, FAQ…" autocomplete="off" aria-label="Search chapters, features and FAQ" aria-controls="search-results">
+        <kbd aria-hidden="true">esc</kbd>
+      </div>
+      <ul class="search-results" id="search-results" role="listbox" aria-label="Search results"></ul>
+      <div class="search-hints" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd>navigate</span><span><kbd>↵</kbd>open</span><span><kbd>esc</kbd>close</span></div>
+    </div>
+  </div>
   <script src="{{ '/assets/js/site.js' | relative_url }}" defer></script>
 </body>
 </html>

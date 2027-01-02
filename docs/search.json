@@ -1,0 +1,31 @@
+---
+layout: null
+permalink: /search.json
+---
+{%- capture nl %}
+{% endcapture -%}
+{%- assign first = true -%}
+[
+{%- for p in site.pages -%}
+  {%- if p.title and p.permalink and p.permalink != "/search.json" -%}
+    {%- unless first %},{% endunless -%}{%- assign first = false %}
+  {"title":{{ p.title | jsonify }},"url":{{ p.permalink | relative_url | jsonify }},"group":{{ p.group | default: "Guide" | jsonify }},"desc":{{ p.description | default: "" | jsonify }},"text":{{ p.content | strip_html | normalize_whitespace | truncate: 3000, "" | jsonify }}}
+    {%- assign heading_parts = p.content | split: "## " -%}
+    {%- for part in heading_parts offset: 1 -%}
+      {%- assign heading = part | split: nl | first | strip -%}
+      {%- assign first_char = heading | slice: 0 -%}
+      {%- if heading != "" and first_char != "#" -%}
+        {%- assign anchor = heading | slugify -%}
+        ,{"title":{{ heading | jsonify }},"url":{{ p.permalink | append: "#" | append: anchor | relative_url | jsonify }},"group":{{ p.title | jsonify }},"desc":{{ p.description | default: "" | jsonify }},"text":{{ part | strip_html | normalize_whitespace | truncate: 600, "" | jsonify }}}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- assign faq = site.pages | where: "url", "/faq/" | first -%}
+{%- assign faq_parts = faq.content | split: "<summary>" -%}
+{%- for part in faq_parts offset: 1 -%}
+  {%- assign question = part | split: "<span" | first | strip_html | strip -%}
+  {%- assign answer = part | split: "</summary>" | last | strip_html | normalize_whitespace | truncate: 220, "" -%}
+  {%- if question != "" %}, {"title":{{ question | jsonify }},"url":{{ "/faq/" | relative_url | jsonify }},"group":"FAQ","desc":{{ answer | jsonify }},"text":{{ question | append: " " | append: answer | jsonify }}}{% endif -%}
+{%- endfor %}
+]
