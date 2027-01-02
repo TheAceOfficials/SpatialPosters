@@ -12,6 +12,11 @@ vi.mock("@/lib/poster-render-helpers", async (importOriginal) => {
   }
 })
 
+const kvStore = new Map<string, unknown>()
+const kvGet = vi.fn(async (key: string) => kvStore.get(key) ?? null)
+const kvSet = vi.fn(async (key: string, value: unknown) => { kvStore.set(key, value); return "OK" })
+vi.mock("@vercel/kv", () => ({ kv: { get: kvGet, set: kvSet } }))
+
 import { extractBadgeColor } from "@/lib/poster-render-helpers"
 import {
   backdropMetaCached,
@@ -30,6 +35,11 @@ function solidPng(width: number, height: number, color = "#102030"): Promise<Buf
 
 beforeEach(() => {
   cacheClear()
+  kvStore.clear()
+  kvGet.mockClear()
+  kvSet.mockClear()
+  delete process.env.KV_REST_API_URL
+  delete process.env.KV_REST_API_TOKEN
   mockedExtract.mockClear()
   mockedExtract.mockResolvedValue("#123456")
 })
@@ -75,6 +85,69 @@ describe("resolveBadgeColors (cache colori accent)", () => {
     const colors = await resolveBadgeColors(poster, null, "UnknownGenre", "/p1.jpg", null)
 
     expect(colors).toEqual({ genreColor: "#555555", rankColor: "#555555" })
+  })
+})
+
+
+describe("resolveBadgeColors KV layer (cold instance)", () => {
+  function enableKv() {
+    process.env.KV_REST_API_URL = "https://kv.example"
+    process.env.KV_REST_API_TOKEN = "test-token"
+  }
+
+  it("writes once on compute, then a cold instance reads KV without recomputing or rewriting", async () => {
+    enableKv()
+    const poster = await solidPng(100, 150)
+
+    const first = await resolveBadgeColors(poster, null, "Action", "/p1.jpg", null)
+    expect(mockedExtract).toHaveBeenCalledTimes(2)
+    expect(kvSet).toHaveBeenCalledTimes(1)
+
+    cacheClear() // simulate a cold instance: memory empty, KV retained
+    const second = await resolveBadgeColors(poster, null, "Action", "/p1.jpg", null)
+
+    expect(second).toEqual(first)
+    expect(mockedExtract).toHaveBeenCalledTimes(2) // no recompute
+    expect(kvSet).toHaveBeenCalledTimes(1) // no write on hit
+  })
+
+  it("recomputes when the artwork changes (different poster src)", async () => {
+    enableKv()
+    const poster = await solidPng(100, 150)
+
+    await resolveBadgeColors(poster, null, "Action", "/p1.jpg", null)
+    cacheClear()
+    mockedExtract.mockResolvedValue("#654321")
+    const changed = await resolveBadgeColors(poster, null, "Action", "/p2.jpg", null)
+
+    expect(changed).toEqual({ genreColor: "#654321", rankColor: "#654321" })
+    expect(mockedExtract).toHaveBeenCalledTimes(4)
+  })
+
+  it("fails open and computes when KV errors or returns garbage", async () => {
+    enableKv()
+    const poster = await solidPng(100, 150)
+    kvGet.mockRejectedValueOnce(new Error("kv down"))
+    kvSet.mockRejectedValueOnce(new Error("kv down"))
+
+    const colors = await resolveBadgeColors(poster, null, "Action", "/p1.jpg", null)
+    expect(colors).toEqual({ genreColor: "#123456", rankColor: "#123456" })
+
+    cacheClear()
+    kvStore.set([...kvStore.keys()][0] ?? "x", { genreColor: "junk", rankColor: 42 })
+    for (const key of [...kvStore.keys()]) kvStore.set(key, { genreColor: "junk", rankColor: 42 })
+    const again = await resolveBadgeColors(poster, null, "Action", "/p1.jpg", null)
+    expect(again).toEqual({ genreColor: "#123456", rankColor: "#123456" })
+  })
+
+  it("dedupes concurrent computes for the same artwork", async () => {
+    const poster = await solidPng(100, 150)
+    const [a, b] = await Promise.all([
+      resolveBadgeColors(poster, null, "Action", "/p1.jpg", null),
+      resolveBadgeColors(poster, null, "Action", "/p1.jpg", null),
+    ])
+    expect(a).toEqual(b)
+    expect(mockedExtract).toHaveBeenCalledTimes(2)
   })
 })
 
