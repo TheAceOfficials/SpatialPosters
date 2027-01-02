@@ -96,7 +96,7 @@
         <a href="https://github.com/TheAceOfficials/SpatialPosters/blob/master/LICENSE">AGPL-3.0 License</a>
       </nav>
     </div>
-    <p class="footer-note">SpatialPosters is a fork of <a href="https://github.com/Eful97/Pictorium">Pictorium</a> by Eful97 — full credit for the original engine belongs to its author and contributors. Licensed under AGPL-3.0.</p>
+    <p class="footer-note">© <span id="footer-year">{{ site.time | date: "%Y" }}</span> SpatialPosters. SpatialPosters is a fork of <a href="https://github.com/Eful97/Pictorium">Pictorium</a> by Eful97 — full credit for the original engine belongs to its author and contributors. Licensed under AGPL-3.0.</p>
   </footer>
 
   <div class="search-overlay" id="search-overlay" hidden data-index-url="{{ '/search.json' | relative_url }}">
@@ -110,6 +110,7 @@
       <div class="search-hints" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd>navigate</span><span><kbd>↵</kbd>open</span><span><kbd>esc</kbd>close</span></div>
     </div>
   </div>
+  <script>document.getElementById('footer-year').textContent=new Date().getFullYear();</script>
   <script src="{{ '/assets/js/site.js' | relative_url }}?v=logo-size-fix-1" defer></script>
 </body>
 </html>
